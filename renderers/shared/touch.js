@@ -78,11 +78,13 @@ export function bindTouch(app, stage, trigger) {
     const sync = () => {
         if (!frame) frame = requestAnimationFrame(() => {
             frame = 0;
-            if (app.nativeOutputActive) app._syncNativeOutputWindow();
+            if (!app.running || !app.nativeOutputActive) return;
+            if (app.nativeOutputTransitionArming) return sync();
+            app._syncNativeOutputWindow(app.renderParams(), 0, {gesture:true});
         });
     };
     const active = () => app.running && app.params.sourceMode === 'static' &&
-        touchEnabled(app.params) && !app.params.sceneFreeze && !app.transitioning;
+        touchEnabled(app.params) && !app.params.sceneFreeze;
     const move = (dx, dy, pan = false, zoom = 1) => {
         const [a,b,x,y,k] = app.sceneTransport.view || home;
         app.sceneTransport.view = [

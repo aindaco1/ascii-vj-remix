@@ -26,6 +26,18 @@ of editable frames. See [YouTube's player policies](https://developers.google.co
 | Text | Real glyph and coverage reads across the three preview paths. Clipboard success and rejection were simulated. The fallback dialog, Unicode, transparency and transition guards passed. |
 | Studio | Validated URLs and native command boundaries. A browser fixture simulated OS launch and file selection and verified local playback, errors and cancellation without an account. |
 
+In a disposable Mac Dev bundle, a 240-frame FFV1 MKV took the bundled
+FFmpeg path through native IPC. The test substituted a vetted demo resource
+and forced fallback, bypassing the native file picker. With Target FPS
+changing 60 → 30 → 60 and Edge Etching applied, the source stayed live and
+showed frame 239 before returning to zero. On the second pass with looping
+off, the preview held frame 239 at 4.034 seconds with Pop Out open. The
+continuous-feed benchmark correctly flagged the subsequent intentional
+stop. A separate 24-second fixture passed, averaging 58.3 incoming frames
+and 60.0 presentations per second while Pop Out was measured.
+
+The optimized Mac preset sweep showed visible output on all 96 presets
+(68 WebGPU and 28 Canvas). These are single-machine observations.
 The WebGPU browser tests use an offscreen target. Local development builds
 use the Dev identifier. Check the [test matrix](../TESTING.md#14-playback-copy-and-3d-checks)
 for reproduction steps.

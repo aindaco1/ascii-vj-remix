@@ -4773,9 +4773,10 @@ class StaticRuntime {
                     skipWebGPU: options.skipWebGPU,
                     onRuntimeFailure: renderer => this._recoverPreview(renderer)
                 });
-                if (options.current && !options.current()) throw new Error('Preview recovery superseded');
+                if (options.current && !options.current()) throw new Error('Preview superseded');
                 if (this.source?.isVideo && options.mediaState) {
                     await restoreVideoPlaybackState(this.source, params, options.mediaState);
+                    if (options.current && !options.current()) throw new Error('Preview superseded');
                 }
                 preferredRenderer.start();
                 this._applyRendererParams(preferredRenderer, params);
@@ -4846,13 +4847,31 @@ class StaticRuntime {
         this.source = source;
         this.mediaUrl = params.mediaUrl;
         this.mediaType = params.mediaType;
-        const next = await this._createRendererForParams(params, layer, {
+        return this._installRenderer(params, layer, {
             mediaState: options.mediaState,
             rendererContext: options.rendererContext || {
                 phase: 'start',
                 presetId: this.app.activePresetId
             }
         });
+    }
+
+    async _installRenderer(params, layer, options) {
+        const generation = this.generation;
+        const current = () => this.generation === generation;
+        let next;
+        try {
+            next = await this._createRendererForParams(params, layer, { ...options, current });
+        } catch (error) {
+            layer.remove();
+            if (!current()) return;
+            throw error;
+        }
+        if (!current()) {
+            next.renderer.destroy();
+            layer.remove();
+            return;
+        }
         this._activateRenderer(next);
         this.updateParams(params);
         return next.stats;
@@ -4880,10 +4899,7 @@ class StaticRuntime {
         oldLayer?.remove?.();
 
         const layer = this._makeRendererLayer('renderer-buffer-current');
-        const next = await this._createRendererForParams(params, layer, { rendererContext });
-        this._activateRenderer(next);
-        this.updateParams(params);
-        return next.stats;
+        return this._installRenderer(params, layer, { rendererContext });
     }
 
     async prepareCrossfadeRenderer(params, rendererContext = {}) {
@@ -9416,8 +9432,10 @@ button:hover{background:#202a35}
     _syncNativeOutputWindow(params = this.renderParams(), minIntervalMs = 0, options = {}) {
         if (this.nativeOutputSourceSwitching) return;
         if (!this.nativeOutputActive || !this._canUseNativeOutputWindow()) return;
-        if (!options.force && (this.nativeOutputTransitionArming || this.nativeOutputTransition)) return;
-        const payload = this._nativeOutputPayload(params);
+        const transition = options.gesture ? this.nativeOutputTransition : null;
+        if (!options.force && (this.nativeOutputTransitionArming || (this.nativeOutputTransition && !transition))) return;
+        // A live gesture updates both endpoints without changing the fade clock.
+        const payload = this._nativeOutputPayload(transition?.toParams ?? params, transition);
         this.nativeOutputPendingPayload = payload;
         this.nativeOutputPendingMinInterval = Math.max(0, Number(minIntervalMs) || 0);
         this._flushNativeOutputWindowSync();
@@ -9500,7 +9518,7 @@ button:hover{background:#202a35}
         };
         if (this.videoIo.active) {
             const result = localStart();
-            this.videoIo.transition = this._nativeOutputPayload(to, { kind, startAtUnixMs: result.startAtUnixMs, durationMs, fromParams: from }).transition;
+            this.videoIo.transition = { kind, startAtUnixMs: result.startAtUnixMs, durationMs, fromParams: from };
             return result;
         }
         if (this.nativeOutputSourceSwitching) return localStart();
@@ -9572,7 +9590,7 @@ button:hover{background:#202a35}
             return localStart();
         }
 
-        this.nativeOutputTransition = { token, kind, startAtUnixMs, durationMs };
+        this.nativeOutputTransition = { token, kind, startAtUnixMs, durationMs, fromParams: from, toParams: to };
         if (audioRevision !== this.audioReactiveRevision) {
             this._finishNativeOutputTransition(token, this.renderParams());
         }
@@ -10346,7 +10364,7 @@ button:hover{background:#202a35}
     }
 
     _syncTouchTrigger() {
-        if (this.touchTrigger) this.touchTrigger.disabled = !this.running || this.params.sceneFreeze || this.transitioning;
+        if (this.touchTrigger) this.touchTrigger.disabled = !this.running || this.params.sceneFreeze;
     }
 
     _updateControlVisibility() {

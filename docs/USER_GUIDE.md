@@ -138,7 +138,8 @@ view. Choose **Off** to return to the original picture.
 | Blast | Click to toss nearby cells into the air. They tumble, land and slide home. |
 | Melt | Click to make dark cells drip down and reform while brighter cells hold their position. |
 
-A new click or tap replaces the current gesture. **Trigger at center** works
+A new click or tap replaces the current gesture, including during a preset
+transition. **Trigger at center** works
 without a pointer. Drag to orbit, Shift-drag or right-drag to pan, and scroll
 or pinch to zoom. With the preview focused, use arrows to orbit, Shift +
 arrows to pan, **+** and **−** to zoom, **Home** to reset the view and

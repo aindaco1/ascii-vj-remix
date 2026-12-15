@@ -148,6 +148,31 @@ await withSmokeBrowser({ gpu: true }, async (browser, url) => {
     });
     await page.keyboard.press('Enter');
     assert.equal(await page.evaluate(() => window.ascilineRemix.sceneTransport.touch.x), 0.5);
+    // Simulate native transport latency. A mid-fade gesture must preserve both
+    // visual endpoints and the start time already in use by Pop Out.
+    const fade = await page.evaluate(async () => {
+        const app = window.ascilineRemix;
+        const transition = {kind:'crossfade', startAtUnixMs:Date.now()-300, durationMs:1000,
+            fromParams:{...app.params,brightness:0.8}, toParams:{...app.params,brightness:1.2}};
+        app.nativeOutputTransition = transition;
+        app.nativeOutputActive = app.transitioning = app.nativeOutputTransitionArming = true;
+        app._canUseNativeOutputWindow = () => true;
+        app._flushNativeOutputWindowSync = () => {};
+        app.updateMeters();
+        app.sceneTransport.touch = null;
+        app.touchTrigger.click();
+        const tick = () => new Promise(resolve => requestAnimationFrame(resolve));
+        await tick();
+        app.nativeOutputTransitionArming = false;
+        await tick();
+        const payload = app.nativeOutputPendingPayload;
+        app.nativeOutputActive = app.transitioning = false;
+        app._resetNativeOutputSyncState();
+        return [payload?.transition?.startAtUnixMs === transition.startAtUnixMs,
+            payload?.transition?.fromParams.brightness, payload?.params.brightness,
+            payload?.transition?.fromParams.sceneTouch?.x, payload?.params.sceneTouch?.x];
+    });
+    assert.deepEqual(fade, [true,0.8,1.2,0.5,0.5]);
     assert.ok(await page.evaluate(() => {
         const app = window.ascilineRemix;
         app.params.sceneFreeze = true; app._paramChanged('sceneFreeze');

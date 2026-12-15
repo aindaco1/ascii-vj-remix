@@ -89,6 +89,21 @@ Rules:
 - Preserve active media playback time when visual presets change.
 - Keep discrete changes controlled and predictable during transitions.
 
+## Interactive 3D checks
+
+With 3D touch off the presentation pass draws a fullscreen triangle. With
+it on, cost scales with the number of cells as well as the output size.
+Each cell has one front and four side faces. WebGPU and native wgpu reuse
+a depth buffer until the output size changes or 3D is turned off. Canvas
+sorts the cells and composites the existing grid into the new pose.
+
+Use [the 1.4 checks](TESTING.md#14-playback-copy-and-3d-checks) to compare
+the same clip, density and audio input with 3D off and a live trigger in each
+phase. During a preset fade a gesture retains the original start time and
+endpoints. Compare the media clock, submitted preview frames and native
+presentations separately. A non-looping clip held at its last frame belongs
+in an end-of-clip test. Use a continuous clip for the feed-rate benchmark.
+
 ## 1.1.0 Local Spatial Baseline
 
 The spatial stage retains the existing density limits. Geometry runs once per

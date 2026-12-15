@@ -149,6 +149,29 @@ async function checkPlaybackBoundaries(packets) {
         for (let i = 0; i < 100 && !condition(); ++i) await new Promise(resolve => setTimeout(resolve, 5));
         check(condition(), 'Timed out waiting for playback');
     };
+    // A slow source or GPU creation can resolve after Stop or a source swap.
+    const runtime = app.staticRuntime;
+    let finishSource, finishRenderer, destroyed = 0;
+    const delayed = () => ({ destroy() { destroyed++; } });
+    app.loadStaticSource = () => new Promise(resolve => { finishSource = () => resolve(delayed()); });
+    const params = { ...app.params, sourceMode:'static', backend:'canvas2d' };
+    const load = runtime.start(params);
+    runtime.destroy();
+    finishSource();
+    await load;
+    check(destroyed === 1 && !runtime.source, 'Late source survived Stop');
+    runtime._createRendererForParams = () => new Promise(resolve => {
+        finishRenderer = () => resolve({renderer:delayed()});
+    });
+    const opening = runtime.start(params);
+    finishSource();
+    await waitFor(() => finishRenderer);
+    runtime.destroy();
+    finishRenderer();
+    await opening;
+    check(destroyed === 3 && !runtime.renderer, 'Late renderer replaced a stopped preview');
+    delete runtime._createRendererForParams;
+    delete app.loadStaticSource;
     let size, index, opens = 0, releaseOpen, releaseRead, stopped;
     const probe = { fps: 60, width: 2, height: 2, durationSeconds: 4 };
     window.__TAURI_INTERNALS__ = { async invoke(command, args) {
