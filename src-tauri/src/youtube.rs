@@ -1,7 +1,7 @@
-//! Optional Apple silicon Dev helper. The webview supplies identities only.
+//! Isolated desktop Dev helper. The webview supplies identities only.
 //! A single worker owns inventory, download, validation and cache eviction.
-use crate::desktop_bridge::{media_binaries_for_app, MediaRegistry};
-use crate::media_engine::ffmpeg::{probe_video, FfmpegBinaries};
+use crate::desktop_bridge::MediaRegistry;
+use crate::media_engine::ffmpeg::{probe_video, sidecar_command, FfmpegBinaries};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::{
@@ -77,37 +77,50 @@ fn canonical(kind: &str, id: &str) -> Result<String> {
 }
 
 struct Tools {
-    dir: PathBuf,
+    yt: PathBuf,
+    deno: PathBuf,
     media: FfmpegBinaries,
 }
 impl Tools {
     fn bundled(app: &AppHandle) -> Option<Self> {
-        if !cfg!(all(target_os = "macos", target_arch = "aarch64"))
-            || app.config().identifier != "com.asciline.remix.dev"
-        {
+        if app.config().identifier != "com.asciline.remix.dev" {
             return None;
         }
-        let root = app.path().resource_dir().ok()?;
+        Self::from_resources(&app.path().resource_dir().ok()?.join("resources"))
+    }
+
+    // A helper must never resolve through PATH, local developer overrides or
+    // another installation. Check the same layout inside every installer.
+    fn from_resources(root: &Path) -> Option<Self> {
+        use std::env::consts::{ARCH, EXE_SUFFIX, OS};
         let dir = root.join("youtube");
-        let media = media_binaries_for_app(app);
-        if ![
-            dir.join("yt-dlp"),
-            dir.join("deno"),
-            dir.join("_internal/Python"),
-            media.ffmpeg.clone(),
-            media.ffprobe.clone(),
-        ]
-        .iter()
-        .all(|p| p.is_file() && p.starts_with(&root))
+        let bin = root.join(format!("ffmpeg/{OS}-{ARCH}/bin"));
+        let yt = dir.join(format!("yt-dlp{EXE_SUFFIX}"));
+        let deno = dir.join(format!("deno{EXE_SUFFIX}"));
+        let media = FfmpegBinaries::with_paths(
+            bin.join(format!("ffmpeg{EXE_SUFFIX}")),
+            bin.join(format!("ffprobe{EXE_SUFFIX}")),
+        );
+        if ![&yt, &deno, &media.ffmpeg, &media.ffprobe]
+            .iter()
+            .all(|p| p.is_file())
+            || !dir.join("versions.json").is_file()
+            || (cfg!(target_os = "macos") && !dir.join("_internal/Python").is_file())
         {
             return None;
         }
-        Some(Self { dir, media })
+        Some(Self { yt, deno, media })
     }
     fn command(&self) -> Command {
-        let mut cmd = Command::new(self.dir.join("yt-dlp"));
-        cmd.env_clear()
-            .env("PATH", "/usr/bin:/bin")
+        let mut cmd = sidecar_command(&self.yt);
+        cmd.env_clear().env("PATH", "");
+        #[cfg(windows)]
+        for name in ["SystemRoot", "TEMP", "TMP"] {
+            if let Some(value) = std::env::var_os(name) {
+                cmd.env(name, value);
+            }
+        }
+        cmd.env("PYTHONUTF8", "1")
             .env("DENO_NO_UPDATE_CHECK", "1")
             .args([
                 "--ignore-config",
@@ -118,7 +131,7 @@ impl Tools {
                 "--no-js-runtimes",
                 "--js-runtimes",
             ])
-            .arg(format!("deno:{}", self.dir.join("deno").display()))
+            .arg(format!("deno:{}", self.deno.display()))
             .args([
                 "--no-progress",
                 "--no-warnings",
@@ -133,7 +146,7 @@ impl Tools {
 
 // A cancelled helper must not leave Deno, FFmpeg or partial downloads running.
 fn run(cmd: &mut Command, seconds: u64, cancelled: &impl Fn() -> bool) -> Result<Vec<u8>> {
-    #[cfg(target_os = "macos")]
+    #[cfg(unix)]
     {
         use std::os::unix::process::CommandExt;
         cmd.process_group(0);
@@ -168,10 +181,17 @@ fn run(cmd: &mut Command, seconds: u64, cancelled: &impl Fn() -> bool) -> Result
         }
     };
     if result.is_err() {
-        #[cfg(target_os = "macos")]
+        #[cfg(unix)]
         // SAFETY: only signal the private process group created above.
         unsafe {
             libc::kill(-(child.id() as i32), libc::SIGKILL);
+        }
+        #[cfg(windows)]
+        if let Some(system) = std::env::var_os("SystemRoot") {
+            // Kill the PyInstaller worker and its descendants too.
+            let _ = sidecar_command(&PathBuf::from(system).join("System32/taskkill.exe"))
+                .args(["/F", "/T", "/PID", &child.id().to_string()])
+                .output();
         }
         let _ = child.kill();
         let _ = child.wait();
@@ -224,6 +244,12 @@ fn entries(data: &[u8]) -> Result<Value> {
 
 fn inventory(tools: &Tools, kind: &str, id: &str, cancelled: &impl Fn() -> bool) -> Result<Value> {
     let url = canonical(kind, id)?;
+    let mut cmd = inventory_command(tools);
+    cmd.args(["--", &url]);
+    entries(&run(&mut cmd, 75, cancelled)?)
+}
+
+fn inventory_command(tools: &Tools) -> Command {
     let mut cmd = tools.command();
     cmd.args([
         "--flat-playlist",
@@ -234,10 +260,8 @@ fn inventory(tools: &Tools, kind: &str, id: &str, cancelled: &impl Fn() -> bool)
         "--skip-download",
         "--print",
         "%(.{id,title,live_status,availability})j",
-        "--",
-        &url,
     ]);
-    entries(&run(&mut cmd, 75, cancelled)?)
+    cmd
 }
 
 #[derive(Debug)]
@@ -298,6 +322,16 @@ fn valid_clip(tools: &Tools, path: &Path) -> bool {
         })
 }
 
+fn download_command(tools: &Tools, work: &Path) -> Command {
+    let mut cmd = tools.command();
+    cmd.current_dir(work).env("HOME",work).env("TMPDIR",work)
+        .args(["--no-playlist","--max-filesize","512M","--match-filters","!is_live & !is_upcoming",
+            "--format","bv[ext=mp4][vcodec^=avc1][height<=720]+ba[ext=m4a]/b[ext=mp4][height<=720]/bv[ext=mp4][height<=720]+ba[ext=m4a]",
+            "--merge-output-format","mp4","--ffmpeg-location"])
+        .arg(&tools.media.ffmpeg).args(["--output","clip.%(ext)s"]);
+    cmd
+}
+
 fn fetch(tools: &Tools, root: &Path, id: &str, cancelled: &impl Fn() -> bool) -> Result<PathBuf> {
     let url = canonical("video", id)?;
     let work = tempfile::Builder::new()
@@ -305,12 +339,8 @@ fn fetch(tools: &Tools, root: &Path, id: &str, cancelled: &impl Fn() -> bool) ->
         .tempdir_in(root)
         .map_err(|_| STORAGE)?;
     let tmp = work.path().join("clip.mp4");
-    let mut cmd = tools.command();
-    cmd.current_dir(work.path()).env("HOME",work.path()).env("TMPDIR",work.path())
-        .args(["--no-playlist","--max-filesize","512M","--match-filters","!is_live & !is_upcoming",
-            "--format","bv[ext=mp4][vcodec^=avc1][height<=720]+ba[ext=m4a]/b[ext=mp4][height<=720]/bv[ext=mp4][height<=720]+ba[ext=m4a]",
-            "--merge-output-format","mp4","--ffmpeg-location"])
-        .arg(&tools.media.ffmpeg).args(["--output","clip.%(ext)s","--",&url]);
+    let mut cmd = download_command(tools, work.path());
+    cmd.args(["--", &url]);
     run(&mut cmd, 900, cancelled)?;
     if cancelled() {
         return Err(CANCELLED);
@@ -534,7 +564,7 @@ mod tests {
         assert_eq!(evict(&files, None, None).len(), 10);
     }
 
-    #[cfg(target_os = "macos")]
+    #[cfg(unix)]
     #[test]
     fn superseding_a_job_stops_the_child_and_its_reader() {
         let start = Instant::now();
@@ -545,3 +575,6 @@ mod tests {
         assert!(start.elapsed() < Duration::from_secs(4));
     }
 }
+
+#[cfg(test)]
+mod package_test;

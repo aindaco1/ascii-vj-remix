@@ -85,5 +85,9 @@ if (!/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(version)) {
 }
 
 const tag = `v${version}`;
+// Both automatic tagging and the manual publish workflow request these outputs.
+if (args.githubOutput && version === '1.4.0') {
+  throw new Error('Publication held. See docs/releases/RELEASE_1.4.0.md for YouTube clearance and platform checks.');
+}
 if (args.githubOutput) appendGithubOutput({ version, tag });
 console.log(`Release version metadata is synchronized for ${version} (${tag}).`);

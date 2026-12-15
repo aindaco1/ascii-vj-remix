@@ -4,11 +4,31 @@
 [1.3.4](RELEASE_1.3.4.md). The [changelog](../../CHANGELOG.md) and
 [user guide](../USER_GUIDE.md#interactive-3d-cells) cover the new controls.
 
-## Local YouTube Dev variant
+## Publication hold
+
+Keep the release PR in draft. The release-version check refuses to emit
+GitHub tag and deployment outputs for 1.4.0. Remove that hold only after
+all of the following have been recorded for the candidate.
+
+- Confirm permission for automated retrieval and use under
+  [YouTube’s terms](https://www.youtube.com/static?template=terms), including
+  any applicable rights-holder permissions. Do not rely on clip ownership alone.
+- Close the [helper redistribution review](../../third_party/youtube/NOTICE.md),
+  including the precise embedded interpreter, native libraries, build inputs,
+  solver components and Deno dependencies. Verify complete corresponding
+  source and notices beside every deliverable.
+- Validate the installed app on clean Apple silicon, Windows x64 and Linux x64
+  machines without installing extra tools or codecs. Include authorized live
+  links, audio, pause/resume, queue advance, cancellation and Pop Out.
+- Move the tested helper layout into production packaging and verify signed
+  installers, notarization, clean installs and updates from 1.3.4. Confirm
+  production identifiers and updater feeds separately from Dev results.
+
+## Bundled YouTube candidates
 
 This branch replaces the original Studio handoff with an experimental
-[YouTube queue](../USER_GUIDE.md#youtube-queue) in a separate Apple silicon
-Dev package. It bundles yt-dlp and Deno, prepares one upcoming clip and
+[YouTube queue](../USER_GUIDE.md#youtube-queue) in separate macOS, Windows and
+Linux Dev packages. It bundles yt-dlp and Deno, prepares one upcoming clip and
 reuses the local media pipeline. It has no public release or updater.
 Check service permissions, helper licensing and redistribution, signing
 and authorized live-site playback before considering public distribution.

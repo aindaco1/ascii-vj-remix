@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process';
 import path from 'node:path';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { applyTauriTargetDir } from './lib/tauri_target_dir.mjs';
 import { applyMacosDeploymentTarget } from './lib/macos_deployment_target.mjs';
 
@@ -35,6 +36,16 @@ if (!commandWorks('cargo', ['--version'], env)) {
 }
 
 const args = process.argv.slice(2);
+if (env.ASCILINE_YOUTUBE_DEV === '1' && process.platform !== 'darwin') {
+  const index = args.indexOf('src-tauri/tauri.dev.conf.json');
+  if (index < 1 || args[index - 1] !== '--config') throw Error('YouTube requires the Dev build identity');
+  const dev = JSON.parse(readFileSync(args[index]));
+  const base = JSON.parse(readFileSync('src-tauri/tauri.conf.json'));
+  dev.bundle.resources = [...base.bundle.resources, 'resources/youtube/**/*'];
+  if (process.platform === 'win32') dev.bundle.windows = { webviewInstallMode: { type: 'offlineInstaller' } };
+  args[index] = 'src-tauri/tauri.youtube.conf.json';
+  writeFileSync(args[index], JSON.stringify(dev));
+}
 const child = spawn('tauri', args, {
   stdio: 'inherit',
   env,

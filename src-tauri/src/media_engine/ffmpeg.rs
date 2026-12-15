@@ -433,7 +433,7 @@ fn spawn_camera_rgb_reader_with_args(
     })
 }
 
-fn sidecar_command(program: &Path) -> Command {
+pub(crate) fn sidecar_command(program: &Path) -> Command {
     #[cfg(target_os = "windows")]
     {
         use std::os::windows::process::CommandExt;

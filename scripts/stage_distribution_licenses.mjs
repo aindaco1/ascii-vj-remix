@@ -9,6 +9,8 @@ import {
   sha256,
 } from "./lib/distribution_licenses.mjs";
 
+import { helperNotices, helperSources } from "./lib/youtube_helpers.mjs";
+
 const root = fileURLToPath(new URL("..", import.meta.url));
 const out = path.join(root, "src-tauri/resources/licenses");
 const sources = path.join(root, ".compliance/sources");
@@ -52,6 +54,7 @@ const staticFiles = {
 };
 for (const [name, source] of Object.entries(staticFiles))
   await copy(path.join(root, source), path.join(out, name));
+await helperNotices(out);
 const ndiNotice = path.join(
   root,
   "src-tauri/resources/video-io",
@@ -171,6 +174,9 @@ if (release || pack) {
     "stage_ffmpeg_sidecars.mjs",
     "stage_ffmpeg_sources.mjs",
     "stage_distribution_licenses.mjs",
+    "bundle_youtube_dev.mjs",
+    "deno-dev.plist",
+    "run_local_desktop_app.sh",
   ])
     await copy(
       path.join(root, "scripts", name),
@@ -244,11 +250,13 @@ if (pack) {
     platform,
     "source",
   );
+  await helperSources(path.join(sources, "youtube"));
+  await copy(path.join(root, "third_party/youtube"), path.join(sources, "build/third_party/youtube"));
   await copy(ffmpeg, path.join(sources, "ffmpeg"));
   await copy(out, path.join(sources, "notices"));
   await writeFile(
     path.join(sources, "README.md"),
-    "# Corresponding component sources\n\nOriginal licenses are in the component directories and notices. Registry packages are complete source snapshots from the locked build. FFmpeg source, configure output and build scripts are included. Sources cover components, not proprietary NDI code.\n\nTo rebuild FFmpeg: install Node plus a C compiler, make, tar/xz and nasm (Xcode command tools on Mac; MSYS2 UCRT64 on Windows; build-essential on Linux). Copy ffmpeg/ffmpeg-VERSION.tar.xz into a writable directory, set ASCILINE_FFMPEG_BUILD_DIR to that directory, then run bash build/scripts/build_ffmpeg_sidecar.sh. It verifies and reuses the supplied archive. Exact flags are in ffmpeg/buildconf.txt; toolchain/platform identity is in ffmpeg/build-environment.json. No NDI SDK is needed. The separately executable FFmpeg tools can be modified/rebuilt; their rights do not depend on an update subscription.\n",
+    "# Corresponding component sources\n\nOriginal licenses are in the component directories and notices. Registry packages are complete source snapshots from the locked build. FFmpeg source, configure output and build scripts are included. See notices/YouTube-NOTICE.md for the internal helper source inventory and its remaining review requirements. Sources cover components, not proprietary NDI code.\n\nTo rebuild FFmpeg: install Node plus a C compiler, make, tar/xz and nasm (Xcode command tools on Mac; MSYS2 UCRT64 on Windows; build-essential on Linux). Copy ffmpeg/ffmpeg-VERSION.tar.xz into a writable directory, set ASCILINE_FFMPEG_BUILD_DIR to that directory, then run bash build/scripts/build_ffmpeg_sidecar.sh. It verifies and reuses the supplied archive. Exact flags are in ffmpeg/buildconf.txt; toolchain/platform identity is in ffmpeg/build-environment.json. No NDI SDK is needed. The separately executable FFmpeg tools can be modified/rebuilt; their rights do not depend on an update subscription.\n",
   );
   const manifest = await createManifest(
     sources,

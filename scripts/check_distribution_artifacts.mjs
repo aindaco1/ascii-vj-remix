@@ -141,7 +141,7 @@ try {
         for (const p of files) {
           const data = await readFile(p);
           if (!isElf(data) && data.subarray(0, 2).toString() !== "#!") continue;
-          if (isElf(data) && separatelyCoveredElf(path.relative(dest, p))) continue;
+          if (isElf(data) && separatelyCoveredElf(path.relative(dest, p), data)) continue;
           const hash = sha256(data);
           if (!native.files.some((f) => f.sha256 === hash))
             throw new Error(`Unrecorded AppImage library: ${path.basename(p)}`);

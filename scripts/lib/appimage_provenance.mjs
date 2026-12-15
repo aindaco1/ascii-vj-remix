@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
@@ -81,7 +82,12 @@ export function isElf(bytes) {
 }
 
 // These have independent app/FFmpeg/NDI source and component-notice gates.
-export function separatelyCoveredElf(relative) {
+export function separatelyCoveredElf(relative, data) {
+  // Only the private candidate has non-distro helpers. Verify exact stage
+  // bytes, including the executable name, before skipping distro lookup.
+  if (process.env.ASCILINE_YOUTUBE_DEV === "1" && /\/resources\/youtube\/(yt-dlp|deno)$/.test(relative)) {
+    return sha256(data) === sha256(readFileSync(path.join("src-tauri/resources/youtube", path.basename(relative))));
+  }
   return /(?:^|\/)usr\/bin\/ascii-vj-remix$/.test(relative) ||
     /\/ffmpeg\/linux-x86_64\/bin\/(ffmpeg|ffprobe)$/.test(relative) ||
     /^libndi\.so(?:\.|$)/.test(path.basename(relative));

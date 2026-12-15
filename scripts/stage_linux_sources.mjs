@@ -76,7 +76,7 @@ try {
     const data = await readFile(file);
     if (!isElf(data)) continue;
     const relative = path.relative(temp, file);
-    if (separatelyCoveredElf(relative)) continue;
+    if (separatelyCoveredElf(relative, data)) continue;
     const name = path.basename(file);
     const matches = run("dpkg-query", ["-S", `*/${name}`])
       .trim()

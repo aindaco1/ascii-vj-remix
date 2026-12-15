@@ -13,6 +13,9 @@ jobs:
   static-and-tauri:
     name: ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
+    env:
+      # The held 1.4 review builds stay on the runner. Never upload installers.
+      YOUTUBE_CANDIDATE: ${{ github.event_name == 'pull_request' && github.head_ref == 'release/1.4.0' }}
     strategy:
       fail-fast: false
       matrix:
@@ -55,6 +58,7 @@ jobs:
             libavahi-common3 \
             build-essential \
             ca-certificates \
+            cpio rpm2cpio unzip \
             curl \
             libwebkit2gtk-4.1-dev \
             libayatana-appindicator3-dev \
@@ -107,6 +111,7 @@ jobs:
         run: |
           node scripts/smoke_static_pages.mjs
           node scripts/smoke_video_playback.mjs
+          node scripts/smoke_youtube.mjs
 
       - name: Upload Windows smoke failure diagnostics
         if: failure() && steps.static-smoke.outcome == 'failure'
@@ -147,12 +152,31 @@ jobs:
         shell: bash
         run: npm run ffmpeg:build-sidecar
 
+      - name: Build and test self-contained YouTube candidate on Mac
+        if: env.YOUTUBE_CANDIDATE == 'true' && matrix.os == 'macos-26'
+        env:
+          ASCILINE_CODESIGN_IDENTITY: '-'
+          ASCILINE_ALLOW_ADHOC_LOCAL: '1'
+        run: |
+          npm run ffmpeg:build-sidecar
+          npm run licenses:sources
+          npm run bundle:youtube:dev
+          npm run check:distribution -- --sources-only
+
       - name: Build unsigned Windows test installer
         if: runner.os == 'Windows' && github.event_name == 'pull_request'
-        run: npm run bundle:test
+        shell: bash
+        run: |
+          if [[ "$YOUTUBE_CANDIDATE" == true ]]; then
+            npm run licenses:sources
+            npm run bundle:youtube:dev
+            npm run check:distribution -- --sources-only
+          else
+            npm run bundle:test
+          fi
 
       - name: Upload unsigned Windows test installer
-        if: runner.os == 'Windows' && github.event_name == 'pull_request'
+        if: env.YOUTUBE_CANDIDATE != 'true' && runner.os == 'Windows' && github.event_name == 'pull_request'
         uses: actions/upload-artifact@v7
         with:
           name: ascii-vj-remix-windows-test-${{ github.sha }}
@@ -177,20 +201,27 @@ jobs:
       - name: Build unsigned Linux test packages
         id: linux-bundle
         if: runner.os == 'Linux' && github.event_name == 'pull_request'
-        run: npm run bundle:test:linux
+        run: |
+          if [[ "$YOUTUBE_CANDIDATE" == true ]]; then
+            npm run bundle:youtube:dev
+          else
+            npm run bundle:test:linux
+          fi
 
       - name: Verify Linux distribution source and notice payload
         if: runner.os == 'Linux' && github.event_name == 'pull_request'
         run: |
+          if [[ "$YOUTUBE_CANDIDATE" == true ]]; then export ASCILINE_YOUTUBE_DEV=1; fi
           node scripts/stage_linux_sources.mjs
           node scripts/stage_distribution_licenses.mjs
           npm run tauri -- bundle --config src-tauri/tauri.dev.conf.json --ci
           npm run check:distribution
+          if [[ "$YOUTUBE_CANDIDATE" == true ]]; then node scripts/test_youtube_package.mjs; fi
 
       - name: Upload unsigned Linux test packages
         # Retain inspection inputs after a later source/notice check fails.
         # These test artifacts do not authorize publication; the job must pass.
-        if: always() && runner.os == 'Linux' && github.event_name == 'pull_request' && steps.linux-bundle.outcome == 'success'
+        if: env.YOUTUBE_CANDIDATE != 'true' && always() && runner.os == 'Linux' && github.event_name == 'pull_request' && steps.linux-bundle.outcome == 'success'
         uses: actions/upload-artifact@v7
         with:
           name: ascii-vj-remix-linux-test-${{ github.sha }}

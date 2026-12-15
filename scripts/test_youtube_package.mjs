@@ -1,0 +1,63 @@
+// Inspect the installer payload, then exercise the same Rust code that runs in the app.
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { strict as assert } from 'node:assert';
+import { tauriTargetDir } from './lib/tauri_target_dir.mjs';
+import { extractVerifiedAppImage } from './lib/appimage_provenance.mjs';
+import { verifyManifest, sha256 } from './lib/distribution_licenses.mjs';
+import { inputs } from './lib/youtube_helpers.mjs';
+
+const root = process.cwd();
+const target = tauriTargetDir(root);
+const mac = process.platform === 'darwin';
+const win = process.platform === 'win32';
+const run = (cmd, args, options) => execFileSync(cmd, args, { stdio: 'inherit', timeout: 300000, ...options });
+const manifest = JSON.parse(readFileSync('src-tauri/resources/licenses/manifest.json'));
+
+async function check(resources) {
+  await verifyManifest(join(resources, 'licenses'), manifest);
+  const index = readFileSync(join(resources, 'licenses/index.html'), 'utf8');
+  for (const name of ['NOTICE.md', 'inputs.json', ...Object.keys(inputs.notices)]) {
+    assert(index.includes('YouTube-' + name), 'Missing license in application: ' + name);
+  }
+  if (!mac) {
+    for (const name of ['yt-dlp', 'deno', 'versions.json']) {
+      const file = name + (win && name !== 'versions.json' ? '.exe' : '');
+      assert.equal(sha256(readFileSync(join(resources, 'youtube', file))),
+        sha256(readFileSync(join('src-tauri/resources/youtube', file))), 'Modified helper: ' + file);
+    }
+  }
+  run(process.execPath, ['scripts/cargo_env.mjs', 'test', '--manifest-path', 'src-tauri/Cargo.toml',
+    '--lib', 'youtube::package_test::packaged_youtube_offline', '--', '--ignored', '--exact'], {
+    env: { ...process.env, REMIX_TEST_RESOURCES: resources }
+  });
+}
+
+if (mac) {
+  await check(join(target, 'youtube-dev/ASCII VJ Remix Dev.app/Contents/Resources/resources'));
+} else {
+  const formats = win ? ['nsis', 'msi'] : ['appimage', 'deb', 'rpm'];
+  for (const format of formats) {
+    const folder = join(target, 'release/bundle', format);
+    const archives = readdirSync(folder).filter(n => n.toLowerCase().endsWith('.' + (format === 'nsis' ? 'exe' : format)));
+    assert.equal(archives.length, 1, 'Expected exactly one ' + format);
+    const archive = join(folder, archives[0]);
+    console.log('Testing ' + archive);
+    const dir = mkdtempSync(join(tmpdir(), 'remix-'));
+    try {
+      if (format === 'appimage') await extractVerifiedAppImage(root, archive, dir);
+      if (format === 'deb') run('dpkg-deb', ['-x', archive, dir]);
+      if (format === 'rpm') run('bash', ['-eo', 'pipefail', '-c', 'rpm2cpio "$1" | cpio -idm --quiet', 'rpm', archive], {cwd:dir});
+      if (format === 'nsis') run('7z', ['x', '-y', '-o' + dir, archive], {stdio:'pipe'});
+      if (format === 'msi') run('msiexec.exe', ['/a', archive, '/qn', 'TARGETDIR=' + dir]);
+      const found = readdirSync(dir, { recursive:true, withFileTypes:true })
+        .filter(e => e.name === 'versions.json' && e.parentPath.endsWith('youtube'));
+      assert.equal(found.length, 1, 'Missing or duplicate packaged YouTube resources');
+      await check(dirname(found[0].parentPath));
+    } finally {
+      rmSync(dir, { recursive:true, force:true, maxRetries:3 });
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "yt": {
+    "version": "2026.12.12",
+    "darwin": [
+      "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp_macos.zip",
+      "29148ce37b511c90c7df1972b0c42746b20eef22dfc307224a1364ca3b5e1991"
+    ],
+    "win32": [
+      "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp.exe",
+      "4ecf269cf8d492df9a1e5c8b52658a2b531bb18cb7739045229707fa3d8c76b6"
+    ],
+    "linux": [
+      "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp_linux",
+      "57fb976d662123be366065e364f0f4a8924007c2988c7b1ca3b309201333cc7a"
+    ]
+  },
+  "deno": {
+    "version": "2.9.9",
+    "darwin": [
+      "https://github.com/denoland/deno/releases/download/v2.9.9/deno-aarch64-apple-darwin.zip",
+      "09a92f9c78ae8f6215631156dd5585f038aa81f9e20d185d6f8a7dcfe925e17f"
+    ],
+    "win32": [
+      "https://github.com/denoland/deno/releases/download/v2.9.9/deno-x86_64-pc-windows-msvc.zip",
+      "efdeb5d780faba02b4af2dddaaae6b360c188f97f0e43774df56e0240b7aeade"
+    ],
+    "linux": [
+      "https://github.com/denoland/deno/releases/download/v2.9.9/deno-x86_64-unknown-linux-gnu.zip",
+      "96d071a7efe3104f3aab665ea4cfd7be8268a9b0e1ecdb4648b0108da91dd909"
+    ]
+  },
+  "notices": {
+    "Deno-LICENSE.md": "f62497fffecc0852960c8d3e6934b9db86d16396e9b604072e923892cae3a588",
+    "GPL-3.0.txt": "fb981668c18a279e285fc4d83fba1e836cc84dd4daa73c9697d3cfd2d8aca6e0",
+    "python-sources.json": "ce329252d321a333f5ce1bb8681db9b194273ac22da935b0539181f6a19b557b",
+    "yt-dlp-LICENSE.txt": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c",
+    "yt-dlp-THIRD_PARTY_LICENSES.txt": "510233b06ab5222b087d3384ac82ee3f369fde9991fb71e08175d88b72383584"
+  },
+  "sources": {
+    "yt-dlp.tar.gz": [
+      "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp.tar.gz",
+      "8376e3b29d340851a8e17fe1d061dc78c9e9ff137f0e3bc21581105039acec25"
+    ],
+    "yt-build.tar.gz": [
+      "https://codeload.github.com/yt-dlp/yt-dlp/tar.gz/refs/tags/2026.12.12",
+      "9f25064286484d81800b326fce0487eff004a2442fef15b353beb1bcdbcb4fec"
+    ],
+    "deno-src.tar.gz": [
+      "https://codeload.github.com/denoland/deno/tar.gz/refs/tags/v2.9.9",
+      "c3793cf27de3963a7b27c1163bcea481bb74de83791cf367f69930f3cc4433af"
+    ]
+  }
+}
