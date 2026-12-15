@@ -348,6 +348,44 @@ mod tests {
     use super::*;
     #[test]
     #[ignore = "Requires a native GPU; run for installed-platform acceptance"]
+    fn native_gpu_output_preserves_all_four_video_edges() {
+        use crate::native_output::{gpu::NativeGpuPresenter, NativeOutputPayload};
+        let mut renderer = NativeGpuPresenter::offscreen(80, 80).unwrap();
+        let device = renderer.device.clone();
+        let queue = renderer.queue.clone();
+        let output = texture(&device, 80, 80);
+        let payload: NativeOutputPayload = serde_json::from_value(serde_json::json!({
+            "params": {"cols": 20, "cellWidth": 1, "cellHeight": 1, "solidMode": true,
+                "autoRows": true, "jitterAmount": 0, "backgroundColor": "#000000"}
+        })).unwrap();
+        for (w, h) in [(80, 40), (40, 80)] {
+            let mut source = None;
+            let mut pixels = vec![];
+            for y in 0..h {
+                for x in 0..w {
+                    let border = x < 8 || y < 8 || x >= w - 8 || y >= h - 8;
+                    let v = if border { 255 } else { 0 };
+                    pixels.extend_from_slice(&[v, v, v, 255]);
+                }
+            }
+            upload(&device, &queue, &mut source, &VideoFrame::new(w, h, pixels).unwrap());
+            renderer.render_texture(source.as_ref().unwrap(), &output, &payload, 0).unwrap();
+            let mut readback = Readback::default();
+            readback.schedule(&device, &queue, &output);
+            device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
+            let frame = readback.take(true).expect("GPU frame");
+            let pixel = |x: usize, y: usize| frame.rgba[(y * 80 + x) * 4];
+            let dx = (80 - w as usize) / 2;
+            let dy = (80 - h as usize) / 2;
+            for (x, y) in [(dx + 2, 40), (77 - dx, 40), (40, dy + 2), (40, 77 - dy)] {
+                assert!(pixel(x, y) > 200, "missing edge at {x},{y} for {w}x{h}");
+            }
+            assert!(pixel(40, 40) < 20 && pixel(2, 2) < 20);
+        }
+    }
+
+    #[test]
+    #[ignore = "Requires a native GPU; run for installed-platform acceptance"]
     fn native_gpu_coverage_and_bounded_readback() {
         use crate::native_output::{
             gpu::NativeGpuPresenter, NativeOutputParams, NativeOutputPayload,

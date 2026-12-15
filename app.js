@@ -205,6 +205,10 @@ const els = {
     wtfButton: $('wtf-randomize'),
     sourceList: $('source-list'),
     addCustomFile: $('add-custom-file'),
+    videoControls: $('video-controls'),
+    videoPlayback: $('video-playback'),
+    videoMute: $('video-mute'),
+    videoVolume: $('video-volume'),
     localMediaFile: $('local-media-file'),
     cameraControlsSlot: $('camera-controls-slot'),
     audioReactiveSource: $('audio-reactive-source'),
@@ -2752,7 +2756,7 @@ async function playVideoWithMutedFallback(video, params, allowMutedFallback = tr
 
     const playback = await tryPlayVideo(video);
     if (playback.started) return { started: true, mutedFallback: false, timedOut: playback.timedOut };
-    if (playback.timedOut || !allowMutedFallback || video.muted) {
+    if (playback.timedOut || !allowMutedFallback || video.muted || playback.error?.name === 'AbortError') {
         return { started: false, mutedFallback: false, timedOut: playback.timedOut, error: playback.error };
     }
 
@@ -4737,7 +4741,7 @@ class StaticRuntime {
         await renderer.start(params, {
             source: this.source,
             ownsSource: false,
-            preservePlayback: options.preservePlayback,
+            preservePlayback: options.preservePlayback || this.app.videoPaused,
             mediaState: options.mediaState || null
         });
         return { renderer, stats: renderer.getStats(), usingCanvasFallback: true };
@@ -6085,6 +6089,7 @@ class RendererLabApp {
     constructor() {
         const hasStoredParams = localStorage.getItem(STORAGE_KEY) !== null;
         this.params = startupSafeParams(migrateStoredParams(parseStoredJson(STORAGE_KEY, DEFAULT_PARAMS)));
+        this.videoPaused = false;
         this.paletteCycleTransport = createCycleTransport();
         this.sceneTransport = createCycleTransport();
         this.sceneResetId = 0;
@@ -7100,6 +7105,7 @@ class RendererLabApp {
             return await loadMediaSource(params.mediaUrl, {
                 type: forcedMediaType(params),
                 loop: params.loop,
+                anonymous: this.youtube?.owns(params.mediaUrl),
                 muted: params.muted
             });
         } catch (error) {
@@ -7413,6 +7419,20 @@ class RendererLabApp {
         });
         els.addCustomFile.addEventListener('click', () => this._openCustomFilePicker());
         this.youtube = bindYouTube(this);
+        els.videoPlayback.addEventListener('click', () => this._toggleVideoPlayback());
+        els.videoMute.addEventListener('click', () => {
+            const silent = this.params.muted || this.params.volume === 0;
+            if (this.params.volume === 0) this.params.volume = DEFAULT_PARAMS.volume;
+            this.params.muted = !silent;
+            this._syncInputValues(['muted', 'volume']);
+            this._paramChanged('muted');
+        });
+        els.videoVolume.addEventListener('input', () => {
+            this.params.volume = Number(els.videoVolume.value);
+            if (this.params.volume > 0) this.params.muted = false;
+            this._syncInputValues(['muted', 'volume']);
+            this._paramChanged('volume');
+        });
         els.localMediaFile.addEventListener('change', () => this._selectLocalMediaFile());
         els.togglePlay.addEventListener('click', () => this.toggle());
         els.checkUpdate?.addEventListener('click', () => {
@@ -8680,6 +8700,7 @@ class RendererLabApp {
                 if (resumeWtf) this._resumeWtfAfterSourceSwitch();
                 return;
             }
+            this.videoPaused = false;
 
             if (this.starting) {
                 this.startToken++;
@@ -8793,6 +8814,7 @@ class RendererLabApp {
     }
 
     _paramChanged(key, structural = false) {
+        if (key === 'muted' || key === 'volume') this._syncVideoControls();
         if (key === 'touchEffect') this.sceneTransport.touch = null;
         // A direct control or MIDI edit owns the current value. Stop any preset
         // tween before its next frame can overwrite the edit; a live crossfade
@@ -8846,11 +8868,42 @@ class RendererLabApp {
         this._applyEffectiveRendererParams(this.renderParams(), key);
     }
 
-    async _ensureStaticVideoPlayback() {
-        if (!this.running || this.params.sourceMode !== 'static') return;
+    _playbackVideo() {
+        if (!this.running || !isLikelyVideo(this.params)) return null;
         const source = this._staticMediaSource();
-        const video = videoElementFromSource(source);
+        return source?.isTauriRawVideo ? source : videoElementFromSource(source);
+    }
+
+    _syncVideoControls() {
+        const video = this._playbackVideo();
+        els.videoControls.hidden = !video;
         if (!video) return;
+        els.videoPlayback.textContent = video.paused || video.ended ? 'Play' : 'Pause';
+        const silent = this.params.muted || this.params.volume === 0;
+        els.videoMute.textContent = video.isTauriRawVideo ? 'No audio' : silent ? 'Unmute' : 'Mute';
+        els.videoMute.disabled = els.videoVolume.disabled = Boolean(video.isTauriRawVideo);
+        els.videoVolume.value = this.params.volume;
+        els.videoVolume.title = Math.round(this.params.volume * 100) + '%';
+    }
+
+    async _toggleVideoPlayback() {
+        const video = this._playbackVideo();
+        if (!video) return;
+        this.videoPaused = !video.paused && !video.ended;
+        if (this.videoPaused) video.pause();
+        else if (video.isTauriRawVideo) {
+            if (video.ended) await this.restart();
+            else await video.play();
+        } else {
+            await this._ensureStaticVideoPlayback({ replay:true });
+        }
+        this._syncVideoControls();
+        this._syncNativeOutputWindow(this.renderParams(), 0, { force:true, gesture:true });
+    }
+
+    async _ensureStaticVideoPlayback({ replay = false } = {}) {
+        const video = this._playbackVideo();
+        if (!video || video.isTauriRawVideo || this.videoPaused || (video.ended && !replay)) return;
 
         const mutedBefore = Boolean(this.params.muted);
         video.volume = this.params.volume;
@@ -8866,10 +8919,10 @@ class RendererLabApp {
     }
 
     _scheduleStaticVideoPlaybackEnsure(reason = 'staticVideoPlayback') {
-        if (!this.running || this.params.sourceMode !== 'static') return;
+        if (!this.running || this.videoPaused || this.params.sourceMode !== 'static') return;
         const run = () => {
             const video = videoElementFromSource(this._staticMediaSource());
-            if (!video || (!video.paused && !video.ended)) return;
+            if (!video || !video.paused || video.ended || this.videoPaused) return;
             this._ensureStaticVideoPlayback().catch((error) => {
                 console.info(`[Renderer] Static video playback ensure failed (${reason}):`, error);
             });
@@ -8926,6 +8979,7 @@ class RendererLabApp {
 
     stop() {
         this.youtube?.leave({resume:true});
+        this.videoPaused = false;
         this.sceneTransport.touch = null;
         setCycleTransportRate(this.paletteCycleTransport, 0);
         setCycleTransportRate(this.sceneTransport, 0);
@@ -9065,9 +9119,9 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#030405;col
 #mirror-stage,#mirror-canvas,#mirror-video{position:fixed;inset:0;width:100vw;height:100vh;background:#030405}
 #mirror-stage{display:grid;place-items:center;overflow:hidden;padding:1vmin;box-sizing:border-box}
 #mirror-stage canvas{display:block;width:auto!important;height:auto!important;max-width:98vw!important;max-height:98vh!important;object-fit:contain;image-rendering:pixelated}
-#mirror-video{display:none;object-fit:cover}
+#mirror-video{display:none;object-fit:contain}
 body.is-fullscreen #mirror-stage{padding:0}
-body.is-fullscreen #mirror-stage canvas{width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;object-fit:cover}
+body.is-fullscreen #mirror-stage canvas{width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important}
 #mirror-canvas{display:none}
 .popout-bar{position:fixed;top:10px;right:10px;display:flex;gap:8px;opacity:.28;transition:opacity .15s ease}
 .popout-bar:hover{opacity:1}
@@ -9166,10 +9220,11 @@ button:hover{background:#202a35}
     }
 
     _nativeOutputParams(params, cameraMeta = this._nativeCameraOutputMeta(this.params)) {
+        const source = this._staticMediaSource();
         const effective = effectiveGridParams(
             params,
-            cameraMeta?.captureWidth || this.gpu?.source?.width || 1920,
-            cameraMeta?.captureHeight || this.gpu?.source?.height || 1080,
+            cameraMeta?.captureWidth || source?.width || 1920,
+            cameraMeta?.captureHeight || source?.height || 1080,
             'webgpu'
         );
         return {
@@ -10002,7 +10057,7 @@ button:hover{background:#202a35}
             if (this.params.backend === 'canvas2d' || this.params.backend === 'pixel-canvas') {
                 const renderer = new CanvasStaticRenderer(this.popoutStage);
                 await renderer.start(params, {
-                    mediaState: this._captureStaticMediaState(),
+                    preservePlayback: true,
                     source,
                     ownsSource: false
                 });
@@ -10285,6 +10340,7 @@ button:hover{background:#202a35}
     }
 
     _captureStaticMediaState(nextParams = this.params) {
+        if (!this.staticRuntime.canReuseSource(this.params)) return null;
         return captureVideoPlaybackState(this._staticMediaSource(), this.params, nextParams);
     }
 
@@ -10411,6 +10467,7 @@ button:hover{background:#202a35}
 
     updateMeters() {
         this.youtube?.tick();
+        this._syncVideoControls();
         const renderParams = this.renderParams();
         this._syncTouchTrigger();
         this._syncCopyButton();
@@ -12170,7 +12227,9 @@ button:hover{background:#202a35}
     }
 
     _persist() {
-        saveJson(STORAGE_KEY, persistedParams(this.params));
+        const prefs = persistedParams(this.params);
+        if (this.youtube?.localMute != null) prefs.muted = this.youtube.localMute;
+        saveJson(STORAGE_KEY, prefs);
     }
 
     _persistPresets() {

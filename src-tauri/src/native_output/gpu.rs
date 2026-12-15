@@ -157,7 +157,7 @@ fn vertexMain(@builtin(vertex_index) vertexIndex: u32, @builtin(instance_index) 
         let fit = size / vec2f(f32(params.surfaceW), f32(params.surfaceH));
         let v = touchVertex(i32(vertexIndex), vec2f(cell), vec2f(f32(params.cols), f32(params.rows)),
             size.x / size.y, textureLoad(cellColorTex, cell, 0).rgb, params.touch, params.hit, params.camera, params.zoom);
-        return VertexOutput(vec4f(v.position.xy * fit / min(fit.x, fit.y), v.position.zw), v.uv, v.light);
+        return VertexOutput(vec4f(v.position.xy * fit / max(fit.x, fit.y), v.position.zw), v.uv, v.light);
     }
     var positions = array<vec2<f32>, 3>(
         vec2<f32>(-1.0, -3.0),
@@ -214,7 +214,7 @@ fn fragmentMain(@builtin(position) position: vec4<f32>, @location(0) uv: vec2f, 
     let renderH = f32(params.rows * params.cellH);
     let surfaceW = f32(params.surfaceW);
     let surfaceH = f32(params.surfaceH);
-    let scale = max(surfaceW / renderW, surfaceH / renderH);
+    let scale = min(surfaceW / renderW, surfaceH / renderH);
     let offsetX = (surfaceW - renderW * scale) * 0.5;
     let offsetY = (surfaceH - renderH * scale) * 0.5;
     let renderX = select((position.x - offsetX) / scale, uv.x * renderW, params.touch.x > 0.0);
@@ -1656,6 +1656,7 @@ mod tests {
     fn cell_params_match_webgpu_uniform_layout() {
         let params = NativeRenderParams {
             loop_media: true,
+            pause_media: false,
             cols: 80,
             rows: 0,
             auto_rows: true,

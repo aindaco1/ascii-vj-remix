@@ -118,6 +118,12 @@
                         <button id="youtube-prev" type="button" aria-label="Previous YouTube video">Prev</button>
                         <button id="youtube-current" type="button" aria-haspopup="dialog" aria-controls="youtube-dialog">Queue</button>
                         <button id="youtube-next" type="button" aria-label="Next YouTube video">Next</button>
+                        <div class="youtube-progress" role="progressbar" aria-label="Loading YouTube" hidden></div>
+                    </div>
+                    <div id="video-controls" class="source-actions" role="group" aria-label="Video playback" hidden>
+                        <button id="video-playback" type="button">Pause</button>
+                        <button id="video-mute" type="button">Unmute</button>
+                        <input id="video-volume" type="range" min="0" max="1" step="0.01" aria-label="Video volume">
                     </div>
                 </section>
 
@@ -275,6 +281,7 @@
             <button id="youtube-play" type="submit">Load and play</button>
         </form>
         <p id="youtube-status" role="status"></p>
+        <div class="youtube-progress" role="progressbar" aria-label="Loading YouTube" hidden></div>
         <select id="youtube-list" aria-label="Play a queued video" size="6" hidden></select>
         <div class="source-actions">
             <button id="youtube-shuffle" type="button" disabled>Shuffle next</button>

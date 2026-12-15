@@ -1105,11 +1105,33 @@ dialog::backdrop {
 #youtube-dialog { max-height: 88vh; overflow-y: auto; }
 #youtube-list { height: auto; padding: 4px; }
 #youtube-list option { overflow: hidden; text-overflow: ellipsis; padding: 4px; }
-#youtube-bar:not([hidden]) { display: flex; gap: 4px; margin: 4px 6px; }
+#youtube-bar:not([hidden]) { position: relative; display: flex; gap: 4px; margin: 4px 6px 8px; }
 #youtube-bar button { font-size: 11px; min-height: 24px; }
 #youtube-current { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #youtube-dialog small, #youtube-status {
     color: var(--muted);
+}
+
+#video-controls { margin-top: 4px; align-items: center; }
+#video-volume { flex: 2; min-width: 0; width: 0; accent-color: var(--cyan); cursor: pointer; }
+.youtube-progress {
+    height: 4px;
+    background: var(--panel-3);
+    overflow: hidden;
+}
+#youtube-bar .youtube-progress { position: absolute; inset: auto 0 -6px; }
+#youtube-dialog .youtube-progress { margin: 0 0 12px; }
+.youtube-progress::before {
+    content: "";
+    display: block;
+    width: 40%;
+    height: 100%;
+    background: var(--green);
+    animation: youtube-loading 1s ease-in-out infinite alternate;
+}
+@keyframes youtube-loading { to { transform: translateX(150%); } }
+@media (prefers-reduced-motion: reduce) {
+    .youtube-progress::before { animation: none; width: 100%; }
 }
 
 .audio-panel {

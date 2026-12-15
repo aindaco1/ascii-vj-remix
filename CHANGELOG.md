@@ -9,7 +9,10 @@
   breaks. If clipboard access fails, copy the selected text in the dialog.
 - In the optional Apple silicon Dev build, paste a YouTube video, playlist
   or channel link into **Source → YouTube**. Play a local copy while Remix
-  prepares the next clip. This experiment replaces the Studio handoff.
+  prepares the next clip. A moving bar indicates loading. The queue starts
+  with sound enabled and remembers mute for the session.
+- Pause and resume videos from **Source**, with mute and volume controls.
+  Pop Out fits the full frame when video and display proportions differ.
 - Finish the last buffered frames of FFmpeg clips before stopping or looping.
   Target FPS changes keep the media clock running at the same speed.
 - Keep adaptive Stream packets in order and discard work from old sessions.

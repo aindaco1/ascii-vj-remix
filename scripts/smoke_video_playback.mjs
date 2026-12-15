@@ -33,6 +33,10 @@ await withSmokeBrowser({ args: ['--autoplay-policy=no-user-gesture-required'] },
         const result = await page.evaluate(async ({ soakMs }) => {
             const app = window.ascilineRemix;
             const video = app._staticMediaSource().element;
+            const grid = app._nativeOutputParams({ ...app.params, cols:120, autoRows:true,
+                cellWidth:2, cellHeight:4, aspectCorrection:1 });
+            const rows = Math.round(grid.cols * video.videoHeight / video.videoWidth * 0.5);
+            if (grid.rows !== rows) throw Error('Pop Out grid ignores video aspect ratio');
             const expected = { muted: false, volume: 0.63, loop: false };
             Object.assign(app.params, expected);
             app.staticRuntime.updateParams(app.params);

@@ -277,15 +277,18 @@ system-audio capture and Windows/Linux hardware remain separate manual checks.
 
 - `npm run smoke:static` includes `smoke:video-playback` and
   `smoke:youtube`. The latter simulates desktop IPC, blocks external traffic
-  and plays local media to check one-ahead loading, natural ends, wrap,
-  shuffle, cancellation, errors, cache clearing and source changes.
+  and plays local media to check loading indicators, sound controls, pause
+  during a preset change, one-ahead loading, natural ends, wrap, shuffle,
+  cancellation, errors, cache clearing and source changes.
   `npm run test:media-source-policy` and `npm run test:rust` check identities,
   inventory, cancellation and cache limits.
 - In the [optional package](CONTRIBUTORS.md#optional-youtube-dev-package),
   separately check an authorized video, playlist and channel. Confirm the
   current clip continues while the next loads. Disconnect after **Next ready**
-  and advance. Switch to Demo Image and clear the cache. Check a standard
-  build hides the control.
+  and advance. Confirm audio plays once. Pause with Pop Out open, wait at
+  least two seconds and resume. Check wide and portrait frames on a display
+  with a different aspect ratio. Switch to Demo Image and clear the cache.
+  Check a standard build hides the YouTube control.
 - `npm run smoke:ascii-copy` checks real glyphs against controlled clipboard
   outcomes. `npm run smoke:touch` compares resting, active and recovered
   pixels on WebGL2, offscreen WebGPU and Canvas, plus mouse and keyboard input.

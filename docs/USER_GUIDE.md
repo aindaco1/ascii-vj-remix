@@ -27,6 +27,18 @@ Start with the [install guide](../README.md#install-guide) and
 - Camera controls appear directly under the Source panel while Camera is active.
 - Static media and camera frames stay local unless you explicitly enable a video sharing output.
 
+### Video playback
+
+Use **Pause** under **Source** to hold the current video frame and silence
+its audio. **Play** resumes from that position. The renderer and visual
+effects keep running, including in Pop Out. The main **Stop** button still
+stops the renderer.
+
+**Mute**, **Unmute** and the volume slider control the video's soundtrack.
+The same settings appear under **Playback**. Audio Reactivity controls the
+response of visual effects to sound. Clips using the raw FFmpeg fallback
+show **No audio** because that decoder supplies frames only.
+
 ### YouTube queue
 
 Open **Source → YouTube**, paste a link and choose **Load and play**.
@@ -38,10 +50,14 @@ on automated access and downloads. The optional Dev app includes all helpers.
   watch link with `list=` loads the playlist. For a channel, use its
   `/@handle` or `/channel/UC…` link. Remix reads up to 100 entries from
   the playlist or the channel's Videos tab.
-- The first recording downloads before playback starts. Remix selects MP4
+- A moving bar in the queue and Source panel indicates loading. The first
+  recording downloads before playback starts. Remix selects MP4
   up to 720p and accepts clips up to 512 MiB. While it plays, the next
   clip downloads. **Next ready** means you can switch without waiting for
   that download. Large files and slow networks can leave a gap.
+- YouTube starts with sound enabled at the current volume. Your YouTube
+  mute choice lasts for this session. Returning to local media restores
+  its mute setting. If autoplay starts silently, choose **Unmute**.
 - Use **Prev** and **Next**, or click the position between them to choose
   a clip. **Shuffle next** rearranges upcoming clips. **Loop** repeats a
   single video or wraps the whole queue. Preset playlists work independently.
@@ -279,6 +295,9 @@ They do not include those artists' images or authored scene animations.
 
 - Pop Out creates a separate output window intended for a projector, capture
   card, or secondary display.
+- Pop Out fits the entire rendered frame in the display. A different display
+  aspect ratio leaves margins above and below or on the sides. Video audio
+  plays once from the main window.
 - The main control window remains visible and interactive.
 - The desktop output window is native, not a second heavyweight duplicated UI
   surface.

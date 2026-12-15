@@ -21,6 +21,13 @@ with FFprobe and cleared the cache while protecting playback. Browser tests
 covered automatic advance, shuffle, wrap, retry and cancellation. These
 checks did not contact YouTube.
 
+The playback revision adds loading feedback and video controls. A disposable
+Mac build measured an AAC test signal in the player before and after a pause
+with native Pop Out open. A portrait test clip retained its full border in
+the preview and browser Pop Out. Hardware GPU readback checked all four
+edges for both portrait and landscape frames. Physical speakers and an
+external projector were outside these checks.
+
 ## Original candidate scope
 
 The [ASCILINE review](https://github.com/YusufB5/ASCILINE/compare/c51cf49d566b051f010d2d3f590af31793ece55b...f9d9e5e52f94a667fef34e3d273b852c77e220ed)

@@ -35,10 +35,11 @@ export function bindYouTube(app) {
     const el = id => document.getElementById('youtube-' + id);
     const trigger = el('import'), dialog = el('dialog'), link = el('link'), list = el('list');
     const bar = el('bar'), status = el('status'), current = el('current');
+    const progress = document.querySelectorAll('.youtube-progress');
     const next = el('next'), prev = el('prev'), shuffle = el('shuffle'), cancel = el('cancel');
     let queue = [], index = -1, ticket = 0, pending = null, busy = false, source = null;
-    let preloading = true, ended = null;
-    const api = { file:null, owns, leave, tick, get multiple() { return queue.length > 1; } };
+    let preloading = true, ended = null, muted = false;
+    const api = { file:null, localMute:null, owns, leave, tick, get multiple() { return queue.length > 1; } };
     function owns(url) { return Boolean(api.file && api.file.url === url); }
     function active() { return owns(app.params.mediaUrl); }
     function show(message) {
@@ -50,7 +51,9 @@ export function bindYouTube(app) {
         list.value = String(index);
         prev.disabled = next.disabled = busy || queue.length < 2;
         shuffle.disabled = busy || queue.length - index - 1 < 2;
-        cancel.disabled = !busy && (!pending || pending.done);
+        const loading = busy || Boolean(pending && !pending.done);
+        for (const indicator of progress) indicator.hidden = !loading;
+        cancel.disabled = !loading;
         list.disabled = busy;
         el('clear').disabled = busy;
         el('play').disabled = busy;
@@ -67,6 +70,11 @@ export function bindYouTube(app) {
         source?.removeEventListener?.('ended', advance);
         source = ended = null;
         if (reset) {
+            if (active()) {
+                muted = app.params.muted;
+                app.params.muted = api.localMute;
+            }
+            api.localMute = null;
             api.file = null;
             index = -1;
         }
@@ -81,7 +89,7 @@ export function bindYouTube(app) {
         if (!preloading || busy || !active() || queue.length < 2 || pending || i < 0) return;
         const job = {item:queue[i]};
         pending = job;
-        show('Loading ' + (i+1) + '…');
+        show('Preloading ' + (i+1) + ' / ' + queue.length + '…');
         job.result = prepare(job.item).then(file => {
             job.done = true;
             if (pending === job && !busy) show((index+1) + ' / ' + queue.length + ' · Next ready');
@@ -93,7 +101,7 @@ export function bindYouTube(app) {
         });
     }
     function advance() {
-        if (busy || !app.running || !active() || queue.length < 2) return;
+        if (busy || !app.running || !active() || queue.length < 2 || app.videoPaused) return;
         const i = following();
         ended = source;
         if (i >= 0) play(i, false);
@@ -103,8 +111,7 @@ export function bindYouTube(app) {
     // Reuse the existing meter tick for fallback and renderer replacements.
     function tick() {
         if (!active() || busy || !app.running) return;
-        const media = app._staticMediaSource();
-        const video = media?.isTauriRawVideo ? media : media?.element;
+        const video = app._playbackVideo();
         if (!video) return;
         if (video !== source) {
             source?.removeEventListener?.('ended', advance);
@@ -128,11 +135,15 @@ export function bindYouTube(app) {
             const file = await (ready || prepare(item));
             if (ticket !== op) return;
             if (!file) throw Error('Unavailable');
+            // The local file and camera defaults are muted. Keep that preference
+            // separate from the user's sound choice for this YouTube session.
+            if (active()) muted = app.params.muted;
+            else api.localMute = app.params.muted;
             api.file = file;
             index = i;
             source?.removeEventListener?.('ended', advance);
             source = null;
-            await app._switchStaticSource({mediaType:'video',mediaUrl:file.url,sourceName:item.title}, {preserveBlob:true});
+            await app._switchStaticSource({mediaType:'video',mediaUrl:file.url,sourceName:item.title,muted}, {preserveBlob:true});
             if (ticket !== op) return;
             if (!app.running) throw Error('Playback failed');
             busy = false;

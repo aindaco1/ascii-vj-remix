@@ -42,6 +42,9 @@ await withSmokeBrowser({args:['--use-fake-device-for-media-stream','--use-fake-u
     await page.goto(home);
     await page.waitForFunction(()=>window.ascilineRemix?.running);
     const ui = id => page.locator('#youtube-'+id);
+    const videoButton = page.locator('#video-playback'), mute = page.locator('#video-mute');
+    const loading = () => page.locator('.youtube-progress:not([hidden])').count();
+    const isMuted = () => page.evaluate(()=>window.ascilineRemix._playbackVideo().muted);
     const load = async url => {
         await ui('import').click();
         await ui('link').fill(url);
@@ -59,6 +62,7 @@ await withSmokeBrowser({args:['--use-fake-device-for-media-stream','--use-fake-u
     });
     try {
         assert.deepEqual(await page.evaluate(()=>window.calls),[{action:'available'}]);
+        assert.equal(await videoButton.isVisible(), false);
         await load('https://youtube.com.invalid/watch?v=aZ1_2-3XYZ4');
         assert.match(await ui('status').textContent(), /Enter a YouTube/);
         await page.keyboard.press('Escape');
@@ -66,6 +70,34 @@ await withSmokeBrowser({args:['--use-fake-device-for-media-stream','--use-fake-u
         await load('https://www.youtube.com/playlist?list=PL1234567890');
         await playing('AAAAAAAAAAA');
         await page.waitForFunction(()=>document.querySelector('#youtube-current').textContent.includes('Next ready'));
+        assert.equal(await loading(),0);
+        assert.equal(await isMuted(),false,'First YouTube video inherited the muted camera/file default');
+        assert.equal(await page.evaluate(()=>window.ascilineRemix._playbackVideo().crossOrigin),'anonymous');
+        assert.equal(await mute.textContent(),'Mute');
+        assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('asciline-remix-state-v1')).muted),true);
+        await videoButton.click();
+        assert.equal(await videoButton.textContent(),'Play');
+        const heldAt = await page.evaluate(async()=>{
+            const app = window.ascilineRemix, video = app._playbackVideo();
+            const held = video.currentTime;
+            if (!app.running || !video.paused || !app._captureStaticMediaState().paused) throw Error('Missing pause');
+            app._scheduleStaticVideoPlaybackEnsure('popout');
+            await app._transitionTo({...app.params, brightness:1.2},0.12);
+            await app.restart({preserveStaticMedia:true});
+            await new Promise(resolve=>setTimeout(resolve,1600));
+            if (app._playbackVideo()!==video || !video.paused || Math.abs(video.currentTime-held)>0.05)
+                throw Error('Lost user pause during a preset change or output sync');
+            return held;
+        });
+        await videoButton.click();
+        // play() clears paused before its promise settles. Check actual motion.
+        await page.waitForFunction(held => {
+            const app = window.ascilineRemix, video = app._playbackVideo();
+            return app._nativeOutputSourceId() === 'AAAAAAAAAAA' && !video.paused &&
+                video.currentTime > held + 0.1 && document.querySelector('#video-playback').textContent === 'Pause';
+        }, heldAt);
+        await mute.click();
+        assert.equal(await isMuted(),true);
         assert.deepEqual(await page.evaluate(()=>window.calls.slice(1)),[
             {action:'inventory',kind:'playlist',id:'PL1234567890'},
             {action:'prepare',id:'AAAAAAAAAAA',keep:null},
@@ -81,6 +113,10 @@ await withSmokeBrowser({args:['--use-fake-device-for-media-stream','--use-fake-u
         assert.equal(await ui('link').inputValue(),'https://youtu.be/aZ1_2-3XYZ4');
         await page.keyboard.press('Escape');
         await playing('BBBBBBBBBBB');
+        assert.equal(await isMuted(),true,'Auto advance ignored mute');
+        await page.locator('#video-volume').fill('0.42');
+        assert.equal(await isMuted(),false);
+        assert.equal(await page.evaluate(()=>window.ascilineRemix._playbackVideo().volume),0.42);
         await page.waitForFunction(()=>document.querySelector('#youtube-current').textContent.includes('unavailable'));
         assert.equal(await page.evaluate(()=>window.calls.filter(c=>c.id==='BBBBBBBBBBB').length),1);
         await ui('next').click();
@@ -105,13 +141,19 @@ await withSmokeBrowser({args:['--use-fake-device-for-media-stream','--use-fake-u
         await page.evaluate(()=>{window.blockInventory=true;});
         await load('https://youtube.com/@example/videos');
         await page.waitForFunction(()=>Boolean(window.unblock));
+        assert.equal(await loading(),2,'Inventory needs progress in both views');
         await ui('cancel').click();
+        assert.equal(await loading(),0);
         await page.evaluate(()=>{window.unblock();window.blockInventory=false;window.delay='BBBBBBBBBBB';});
         await page.keyboard.press('Escape');
         await playing('aZ1_2-3XYZ4');
         await load('https://youtube.com/@example');
         await playing('AAAAAAAAAAA');
         await page.waitForFunction(()=>Boolean(window.release));
+        assert.equal(await loading(),2,'Preloading needs progress');
+        await videoButton.click();
+        assert.equal(await page.evaluate(()=>window.ascilineRemix._playbackVideo().paused),true);
+        await videoButton.click();
         await ui('next').click();
         await page.evaluate(async()=>{
             const app=window.ascilineRemix;
@@ -122,6 +164,9 @@ await withSmokeBrowser({args:['--use-fake-device-for-media-stream','--use-fake-u
         await page.waitForFunction(()=>window.ascilineRemix.params.mediaType==='image');
         await page.waitForTimeout(300);
         assert.equal(await page.evaluate(()=>window.ascilineRemix._nativeOutputSourceId()),null);
+        assert.equal(await loading(),0);
+        assert.equal(await videoButton.isVisible(),false);
+        assert.equal(await page.evaluate(()=>window.ascilineRemix.params.muted),true,'Local mute preference lost');
         await ui('import').click();
         assert.equal(await ui('list').evaluate(el => el.selectedIndex),-1);
         assert.equal(await ui('import').evaluate(el => el.classList.contains('active')),false);
