@@ -72,7 +72,7 @@ ASCII/cell visuals.
   See [pilot boundaries](proposals/software-licensing-pilot.md). User-enabled NDI® discovery/input/output is an
   explicit LAN video-sharing path; Syphon is local to the Mac. See
   [native transport security](SECURITY.md#native-video-transport-boundary).
-- Only the optional Apple silicon YouTube Dev package may retrieve user-requested
+- Only the bundled YouTube Dev candidates may retrieve user-requested
   recordings. Keep helper arguments and URL construction in Rust, with typed
   IDs, no credentials and no remote webview access. Use the local media registry.
 - Preserve the app name: ASCII VJ Remix.

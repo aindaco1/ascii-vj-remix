@@ -53,12 +53,50 @@ fn packaged_youtube_offline() {
     let list = json!({"_type":"playlist", "id":"PL1234567890", "title":"Playlist",
         "entries":items, "extractor":"youtube:tab", "extractor_key":"YoutubeTab", "webpage_url":url("list")});
     fs::write(work.join("list.json"), list.to_string()).unwrap();
-    let inventory = checked(inventory_command(&tools).args([
-        "--no-clean-info-json",
-        "--load-info-json",
-        "list.json",
-    ]));
-    let rows = entries(inventory.as_bytes()).unwrap();
+    let inventory = inventory_command(&tools)
+        .current_dir(work)
+        .args([
+            "--verbose",
+            "--no-clean-info-json",
+            "--load-info-json",
+            "list.json",
+        ])
+        .output()
+        .unwrap();
+    let log = String::from_utf8_lossy(&inventory.stderr);
+    assert!(inventory.status.success(), "{log}");
+    for expected in [
+        "yt_dlp_ejs-0.9.0",
+        "certifi-2026.11.20",
+        &format!("deno-{}", pins["deno"]["version"].as_str().unwrap()),
+    ] {
+        assert!(
+            log.contains(expected),
+            "Helper did not detect {expected}: {log}"
+        );
+    }
+    let runtime = if cfg!(target_os = "macos") {
+        "apple"
+    } else {
+        "x64"
+    };
+    for (file, prefix) in [
+        ("CPython.tar.gz", "Python "),
+        ("OpenSSL.tar.gz", "OpenSSL "),
+    ] {
+        let url = pins[runtime][file][0].as_str().unwrap();
+        let version = url
+            .rsplit('/')
+            .next()
+            .unwrap()
+            .trim_start_matches("openssl-")
+            .trim_start_matches('v');
+        assert!(
+            log.contains(&format!("{prefix}{version}")),
+            "Mismatched {file}: {log}"
+        );
+    }
+    let rows = entries(&inventory.stdout).unwrap();
     assert_eq!(rows.as_array().unwrap().len(), 100);
     for i in 0..100 {
         assert_eq!(rows[i]["id"], items[i]["id"]);
@@ -93,6 +131,14 @@ fn packaged_youtube_offline() {
         "clip.json",
     ]));
     assert!(valid_clip(&tools, &work.join("clip.mp4")));
+    let pcm = audio_chunk(&tools, &work.join("clip.mp4"), 0).unwrap();
+    assert!(pcm.len() >= 48000 * 2 * 2 * 2 && pcm.len() <= 768000);
+    assert!(pcm
+        .chunks_exact(2)
+        .any(|sample| i16::from_le_bytes([sample[0], sample[1]]).unsigned_abs() > 1000));
+    assert!(audio_chunk(&tools, &work.join("clip.mp4"), 1)
+        .unwrap()
+        .is_empty());
     let streams = checked(sidecar_command(&tools.media.ffprobe).args([
         "-v",
         "error",

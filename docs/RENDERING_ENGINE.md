@@ -68,7 +68,11 @@ dialog command and registers the selected file under a session-local media id.
 That media id is exposed to the webview through Tauri's asset protocol.
 MKV files use the bundled FFmpeg raw-frame path immediately. Other selected
 videos try the platform decoder first and retry through bundled FFmpeg if that
-decoder rejects the file.
+decoder rejects the file. A bundled YouTube clip also checks H.264/AAC
+support first. On its raw path, FFmpeg decodes four-second stereo blocks
+at 48 kHz. Web Audio schedules them against the raw video clock. Pause,
+loop and source replacement invalidate late buffers and stop scheduled audio.
+Pop Out receives frames only.
 
 The important security boundary is that the renderer receives a playable media
 URL or registered id. It does not gain broad filesystem access.

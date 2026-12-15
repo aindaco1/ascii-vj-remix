@@ -279,7 +279,11 @@ system-audio capture and Windows/Linux hardware remain separate manual checks.
   `smoke:youtube`. The latter simulates desktop IPC, blocks external traffic
   and plays local media to check loading indicators, sound controls, pause
   during a preset change, one-ahead loading, natural ends, wrap, shuffle,
-  cancellation, errors, cache clearing and source changes.
+  cancellation, errors, cache clearing and source changes. A forced missing-codec
+  case checks fallback audio, mute and pause. The package test uses the
+  extracted binaries with an empty search path. It verifies the license
+  manifest, a 104-item fixture capped at 100, separate picture and AAC
+  tracks, FFmpeg merge, FFprobe inspection and non-silent PCM output.
   `npm run test:media-source-policy` and `npm run test:rust` check identities,
   inventory, cancellation and cache limits.
 - In the [optional package](CONTRIBUTORS.md#optional-youtube-dev-package),

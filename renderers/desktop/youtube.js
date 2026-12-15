@@ -210,3 +210,67 @@ export function bindYouTube(app) {
     youtubeMedia({action:'available'}).then(ok=>{ trigger.hidden=!ok; }).catch(()=>{});
     return api;
 }
+
+// Only used when the webview cannot decode the cached file. The existing
+// raw video clock drives audio too. Hold at most one upcoming PCM block.
+export class QueueAudio {
+    constructor(id, decodeBytes) {
+        this.id = id;
+        this.decodeBytes = decodeBytes;
+        this.context = new AudioContext();
+        this.gain = this.context.createGain();
+        this.gain.connect(this.context.destination);
+        this.nodes = new Set();
+        this.generation = 0;
+        this.next = 0;
+    }
+
+    update({ muted, volume }) {
+        this.gain.gain.value = muted ? 0 : volume;
+        if (!muted && this.context.state === 'suspended') this.context.resume().catch(() => {});
+    }
+
+    stop() {
+        this.generation++;
+        this.next = 0;
+        for (const node of this.nodes) node.stop();
+        this.nodes.clear();
+    }
+
+    destroy() {
+        this.stop();
+        this.context.close().catch(() => {});
+    }
+
+    async tick(clockStart) {
+        const elapsed = () => (performance.now() - clockStart) / 1000;
+        const chunk = Math.max(this.next, Math.floor(elapsed() / 4));
+        if (this.pending || chunk * 4 > elapsed() + 1) return;
+        const generation = this.generation;
+        this.pending = true;
+        try {
+            const samples = await youtubeMedia({ action:'audio', id:this.id, chunk });
+            if (generation !== this.generation) return;
+            this.next = samples ? chunk + 1 : Infinity;
+            if (!samples) return;
+            const pcm = new Int16Array(this.decodeBytes(samples).buffer);
+            const buffer = this.context.createBuffer(2, pcm.length / 2, 48000);
+            for (let channel = 0; channel < 2; channel++) {
+                const output = buffer.getChannelData(channel);
+                for (let i = 0; i < output.length; i++) output[i] = pcm[2*i + channel] / 32768;
+            }
+            const offset = elapsed() - chunk * 4;
+            if (offset >= buffer.duration) return;
+            const node = this.context.createBufferSource();
+            node.buffer = buffer;
+            node.connect(this.gain);
+            this.nodes.add(node);
+            node.onended = () => this.nodes.delete(node);
+            node.start(this.context.currentTime + Math.max(0, -offset), Math.max(0, offset));
+        } catch {
+            if (generation === this.generation) this.next = Infinity;
+        } finally {
+            this.pending = false;
+        }
+    }
+}

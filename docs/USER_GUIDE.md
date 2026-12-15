@@ -15,7 +15,7 @@ Start with the [install guide](../README.md#install-guide) and
 - Built-in H.264/MP4 Demo Video on macOS and Windows, with a matching VP8/WebM
   asset selected on clean Linux installations.
 - User-selected local image and video files.
-- [YouTube queue](#youtube-queue) in the optional Apple silicon Dev build.
+- [YouTube queue](#youtube-queue) in the internal desktop candidates.
 - MKV selection support in the desktop file picker. If the platform webview
   cannot decode the built-in demo or a selected video, the desktop app retries
   it through the bundled FFmpeg path. Target FPS controls rendering speed.
@@ -44,7 +44,12 @@ show **No audio** because that decoder supplies frames only.
 Open **Source → YouTube**, paste a link and choose **Load and play**.
 Use only recordings you have permission to download and remix. Check
 [YouTube's terms](https://www.youtube.com/static?template=terms) for restrictions
-on automated access and downloads. The optional Dev app includes all helpers.
+on automated access and downloads. The internal Dev packages for Apple
+silicon, Windows x64 and Linux x64 include yt-dlp, its Python runtime, the
+JavaScript solver, Deno, FFmpeg and FFprobe. No extra helper install or
+first-run tool download is needed. The app still needs a supported operating
+system and an internet connection to load new recordings. The public 1.3.4
+app has no YouTube control.
 
 - A video, Short or youtu.be link loads one recording. A playlist link or
   watch link with `list=` loads the playlist. For a channel, use its

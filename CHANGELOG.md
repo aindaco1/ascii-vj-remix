@@ -7,10 +7,12 @@
   Ripple, Blast and Melt in the preview or from the keyboard.
 - **Copy as ASCII text** copies one glyph frame with Unicode, spaces and line
   breaks. If clipboard access fails, copy the selected text in the dialog.
-- In the optional Apple silicon Dev build, paste a YouTube video, playlist
+- In the bundled YouTube Dev packages, paste a YouTube video, playlist
   or channel link into **Source → YouTube**. Play a local copy while Remix
   prepares the next clip. A moving bar indicates loading. The queue starts
-  with sound enabled and remembers mute for the session.
+  with sound enabled and remembers mute for the session. If the browser
+  lacks an MP4 codec, bundled FFmpeg decodes the picture and sound.
+- Review the added helper notices under **Software licenses**.
 - Pause and resume videos from **Source**, with mute and volume controls.
   Pop Out fits the full frame when video and display proportions differ.
 - Finish the last buffered frames of FFmpeg clips before stopping or looping.

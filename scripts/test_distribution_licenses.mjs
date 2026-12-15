@@ -1,3 +1,4 @@
+import { sourceInputs, verifyHelperSources, helperNotices, noticeNames } from "./lib/youtube_helpers.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, mkdir, writeFile, readFile, rm } from "node:fs/promises";
@@ -147,5 +148,31 @@ test("source bundle must match both its digest and release identity", async () =
     assert.ok((await readFile(path.join(root, "sources", "code.c"))).length);
   } finally {
     await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("offline helper notices and platform-specific source pins are complete", async () => {
+  const out = await mkdtemp(path.join(os.tmpdir(), "remix-licenses-"));
+  try {
+    await helperNotices(out);
+    for (const name of noticeNames) {
+      const file = path.join(out, "YouTube-" + name.replace(/\.gz$/, ""));
+      assert((await readFile(file)).length > 0);
+    }
+    const dependencies = await readFile(path.join(out, "YouTube-Deno-Dependencies.txt"), "utf8");
+    assert.match(dependencies, /v8-158\.0\.0/);
+    const pins = await sourceInputs();
+    const files = pins.map(([name, [,sha256]]) => ({path:"youtube/" + name, sha256}));
+    await verifyHelperSources({files});
+    await assert.rejects(verifyHelperSources({files:files.slice(1)}), /helper source/);
+    const apple = new Map(await sourceInputs("darwin"));
+    const linux = new Map(await sourceInputs("linux"));
+    const windows = new Map(await sourceInputs("win32"));
+    for (const component of ["CPython.tar.gz", "OpenSSL.tar.gz"]) {
+      assert.notEqual(apple.get(component)[1], linux.get(component)[1]);
+      assert.deepEqual(windows.get(component), linux.get(component));
+    }
+  } finally {
+    await rm(out, {recursive:true, force:true});
   }
 });

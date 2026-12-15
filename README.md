@@ -10,9 +10,9 @@ the look live while the media keeps running.
 
 The [1.4.0 candidate](docs/releases/RELEASE_1.4.0.md) adds
 [interactive 3D cells](docs/USER_GUIDE.md#interactive-3d-cells), Copy as ASCII
-text and smoother clip endings. This branch also offers a separate Apple
-silicon [YouTube Dev build](docs/USER_GUIDE.md#youtube-queue) with link
-playback for videos, playlists and channels.
+text and smoother clip endings. The [YouTube Dev packages](docs/USER_GUIDE.md#youtube-queue)
+target Apple silicon, Windows x64 and Linux x64. They include the playback
+tools for video, playlist and channel links. Publication remains on hold.
 
 The current published version is **1.3.4 — Preview Recovery**.
 If a WebGPU preview stalls, the app can recover while keeping the current

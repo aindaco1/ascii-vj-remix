@@ -39,7 +39,7 @@ FFmpeg sidecars, signed update artifacts, and reviewed/sanitized crash reports.
 | System/display audio | Browser display audio when present; native desktop providers where available | Medium | Platform permissions vary. Do not broaden capture beyond feature needs. |
 | Presets/settings | Local browser storage, IndexedDB, imported/exported JSON | Low to Medium | User-authored data. Validate imports before applying. |
 | Copy as ASCII text | Explicit WebView plain-text write | Low | One glyph grid per action. No clipboard read permission or background capture. Exclude text from reports. |
-| YouTube Dev | Main-window-only `youtube_media` command | High | Apple silicon Dev identifier and bundled helpers required. Rust validates typed identities, constructs YouTube URLs and fixes all arguments. No browser credentials, user config, remote helper updates or new webview origins. The helper contacts external servers and processes untrusted media. |
+| YouTube Dev | Main-window-only `youtube_media` command | High | Dev identifier and bundled executables under the app's own resources required. Rust validates typed identities, constructs YouTube URLs and fixes all arguments. No browser credentials, user config, remote helper updates or new webview origins. The helper contacts external servers and processes untrusted media. |
 | Screenshots | Main-window-only Rust Desktop writer | Medium | Accepts only bounded PNG bytes, creates a unique file, and returns no path. No broad filesystem scope or save dialog. |
 | Output window | Tauri output window with minimal permissions | Medium | Must not expose media selection, filesystem, updater, or broad command APIs. |
 | Tauri commands | `src-tauri/src/lib.rs` plus capability files | High | Treat every command as a security boundary. Validate inputs in Rust. |
@@ -227,6 +227,11 @@ downloads in a private directory under the Dev cache, probes each completed
 MP4 and registers it through the regular media registry. Cache eviction
 protects the current and upcoming clips. Completed files include video IDs
 in their names. Use **Clear cache** after switching sources to remove them.
+When the webview lacks a codec, a separate serialized reader accepts only
+registered cache IDs and unsigned chunk indexes. It uses the packaged FFmpeg
+to return at most four seconds of stereo PCM per read. Reading sound cannot
+cancel a preload. Helper commands clear the inherited search path, ignore
+plugins and local configuration and disable remote solver downloads.
 Review helper updates, service terms and redistribution before public use.
 
 Custom files must stay behind explicit user selection.

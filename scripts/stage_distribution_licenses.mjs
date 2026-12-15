@@ -175,6 +175,7 @@ if (release || pack) {
     "stage_ffmpeg_sources.mjs",
     "stage_distribution_licenses.mjs",
     "bundle_youtube_dev.mjs",
+    "collect_deno_notices.py",
     "deno-dev.plist",
     "run_local_desktop_app.sh",
   ])

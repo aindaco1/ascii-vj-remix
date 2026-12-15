@@ -1,4 +1,5 @@
 import { mkdir, readFile, writeFile, copyFile } from 'node:fs/promises';
+import { gunzipSync } from 'node:zlib';
 import { basename, join } from 'node:path';
 import { tauriTargetDir } from './tauri_target_dir.mjs';
 import { sha256 } from './distribution_licenses.mjs';
@@ -26,7 +27,7 @@ export async function pinnedFile([url, hash]) {
   return path;
 }
 
-export const noticeNames = ['NOTICE.md', ...Object.keys(inputs.notices).filter(name => !name.endsWith('.json'))];
+export const noticeNames = ['NOTICE.md', ...Object.keys(inputs.notices)];
 
 export async function helperNotices(out) {
   for (const name of noticeNames) {
@@ -34,19 +35,36 @@ export async function helperNotices(out) {
     if (inputs.notices[name] && sha256(bytes) !== inputs.notices[name]) {
       throw Error('Changed YouTube notice or source list: ' + name);
     }
-    await writeFile(join(out, 'YouTube-' + name), bytes);
+    const file = join(out, 'YouTube-' + name.replace(/\.gz$/, ''));
+    await writeFile(file, name.endsWith('.gz') ? gunzipSync(bytes) : bytes);
   }
 }
 
 // Include the release tree with the PyInstaller recipes and uv.lock. The
 // published yt-dlp.tar.gz alone omits those files. Keep this review set
 // separate from the host OS libraries collected from the Linux AppImage.
+export async function sourceInputs(platform = process.platform) {
+  const lock = await readFile(join(folder, 'python-sources.json'));
+  if (sha256(lock) !== inputs.pythonSourceSha256) throw Error('Changed helper source inventory');
+  const python = JSON.parse(lock);
+  const runtime = platform === 'darwin' ? inputs.apple : inputs.x64;
+  return [
+    ...Object.entries(inputs.sources),
+    ...Object.entries(runtime),
+    ...python.map(p => [basename(p[0]), p])
+  ];
+}
+
 export async function helperSources(out) {
   await mkdir(out, { recursive: true });
-  const lock = await readFile(join(folder, 'python-sources.json'));
-  if (sha256(lock) !== inputs.notices['python-sources.json']) throw Error('Changed helper source inventory');
-  const python = JSON.parse(lock);
-  for (const [name, pin] of [...Object.entries(inputs.sources), ...python.map(p => [basename(p[0]), p])]) {
+  for (const [name, pin] of await sourceInputs()) {
     await copyFile(await pinnedFile(pin), join(out, name));
+  }
+}
+
+export async function verifyHelperSources(manifest) {
+  const inventory = new Map(manifest.files.map(f => [f.path, f.sha256]));
+  for (const [name, [,digest]] of await sourceInputs()) {
+    if (inventory.get('youtube/' + name) !== digest) throw Error('Missing or changed helper source: ' + name);
   }
 }

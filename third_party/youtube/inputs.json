@@ -32,9 +32,16 @@
   "notices": {
     "Deno-LICENSE.md": "f62497fffecc0852960c8d3e6934b9db86d16396e9b604072e923892cae3a588",
     "GPL-3.0.txt": "fb981668c18a279e285fc4d83fba1e836cc84dd4daa73c9697d3cfd2d8aca6e0",
-    "python-sources.json": "ce329252d321a333f5ce1bb8681db9b194273ac22da935b0539181f6a19b557b",
     "yt-dlp-LICENSE.txt": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c",
-    "yt-dlp-THIRD_PARTY_LICENSES.txt": "510233b06ab5222b087d3384ac82ee3f369fde9991fb71e08175d88b72383584"
+    "yt-dlp-THIRD_PARTY_LICENSES.txt": "510233b06ab5222b087d3384ac82ee3f369fde9991fb71e08175d88b72383584",
+    "Deno-Dependencies.txt.gz": "c4d3dca299737f95c75269588ed42c107e847e6da597440b91421234f9cfca3d",
+    "Deno-Node-types-LICENSE.txt": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+    "Deno-TypeScript-LICENSE.txt": "a7d00bfd54525bc694b6e32f64c7ebcf5e6b7ae3657be5cc12767bce74654a47",
+    "Deno-TypeScript-NOTICES.txt": "1af3c68039c57e539422da82a4faada506ce6d0ea6f90e0b699d02dbcdb7a90c",
+    "Deno-Undici-LICENSE.txt": "a6db8096b2707bc0102d256917d4d33f298ba36d8c3f25de067a2b5bb379db27",
+    "Deno-V8-LICENSE.txt": "6ab33af8774a0f396ee3aeeb761e3229057682d6f9fa7f572e390c2cb3a6e509",
+    "yt-dlp-EJS-LICENSE.txt": "b5065838cbac452dfc855ba6e6e031481ad2c68406f70d21ead9321374653e6c",
+    "yt-dlp-Windows-build-LICENSE.txt": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
   },
   "sources": {
     "yt-dlp.tar.gz": [
@@ -48,6 +55,35 @@
     "deno-src.tar.gz": [
       "https://codeload.github.com/denoland/deno/tar.gz/refs/tags/v2.9.9",
       "c3793cf27de3963a7b27c1163bcea481bb74de83791cf367f69930f3cc4433af"
+    ],
+    "WinPyinstaller.tar.gz": [
+      "https://codeload.github.com/yt-dlp/Pyinstaller-Builds/tar.gz/refs/tags/2026.11.16.221544",
+      "413226d36c9b344a6134fb3134f11e2d760a79abb370a4d001c303b602b6f225"
+    ],
+    "EJS.tar.gz": [
+      "https://codeload.github.com/yt-dlp/ejs/tar.gz/refs/tags/0.9.0",
+      "eb2a019e259dcc981b2991687c6c124466547817a28bfebbc6294603a153cce8"
+    ]
+  },
+  "pythonSourceSha256": "ce329252d321a333f5ce1bb8681db9b194273ac22da935b0539181f6a19b557b",
+  "apple": {
+    "CPython.tar.gz": [
+      "https://codeload.github.com/python/cpython/tar.gz/refs/tags/v3.15.2",
+      "4e35a9145e728fa51c4950d3fe490c419dc1587c7ea21757a50cb5f393762893"
+    ],
+    "OpenSSL.tar.gz": [
+      "https://codeload.github.com/openssl/openssl/tar.gz/refs/tags/openssl-3.5.9",
+      "796831ec533bf41998eaaee9d632d921b8a69f57394fa4086ff01a941113d26d"
+    ]
+  },
+  "x64": {
+    "CPython.tar.gz": [
+      "https://codeload.github.com/python/cpython/tar.gz/refs/tags/v3.14.11",
+      "eb3fd01000754d0468d880da444fab45d4352af0ccca00a7d65150600d46fff3"
+    ],
+    "OpenSSL.tar.gz": [
+      "https://codeload.github.com/openssl/openssl/tar.gz/refs/tags/openssl-3.5.10",
+      "e828336126e9435ae3a2e066efc0b1c9126a3bfe253454d34d2571d998cac8c1"
     ]
   }
 }

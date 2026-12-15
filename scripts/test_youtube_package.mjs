@@ -20,7 +20,7 @@ async function check(resources) {
   await verifyManifest(join(resources, 'licenses'), manifest);
   const index = readFileSync(join(resources, 'licenses/index.html'), 'utf8');
   for (const name of noticeNames) {
-    assert(index.includes('YouTube-' + name), 'Missing license in application: ' + name);
+    assert(index.includes('YouTube-' + name.replace(/\.gz$/, '')), 'Missing license in application: ' + name);
   }
   if (!mac) {
     for (const name of ['yt-dlp', 'deno', 'versions.json']) {

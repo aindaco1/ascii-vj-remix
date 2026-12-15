@@ -21,6 +21,12 @@ await withSmokeBrowser({args:['--use-fake-device-for-media-stream','--use-fake-u
                 if (command === 'get_video_io_status' || command === 'software_license_status') return {};
                 if (command === 'list_midi_ports') return {inputs:[], outputs:[]};
                 if (command === 'plugin:window|available_monitors') return [];
+                if (command === 'probe_registered_media') return {width:2,height:2,fps:1,durationSeconds:20};
+                if (command === 'start_raw_video_session') return {sessionId:'test',fps:1};
+                if (command === 'read_raw_video_frames') return {
+                    frames: Array.from({length:20}, (_,i)=>({timeSeconds:i,rgbBase64:btoa('0123456789ab')})),
+                    ended:true
+                };
                 if (command !== 'youtube_media') return null;
                 const req = args.request;
                 window.calls.push(req);
@@ -29,6 +35,14 @@ await withSmokeBrowser({args:['--use-fake-device-for-media-stream','--use-fake-u
                     if (window.blockInventory) await new Promise(r => {window.unblock = r;});
                     if (req.kind === 'video') return [{id:req.id,title:'Single video'}];
                     return ['AAAAAAAAAAA','BBBBBBBBBBB','CCCCCCCCCCC'].map(id => ({id,title:'Clip ' + id[0]}));
+                }
+                if (req.action === 'audio') {
+                    const wave = new Int16Array(48000*2*4);
+                    for (let i=0;i<wave.length;i++) wave[i] = 8192 * Math.sin(Math.floor(i/2)*0.1);
+                    const bytes = new Uint8Array(wave.buffer);
+                    let data = '';
+                    for (let i=0;i<bytes.length;i+=8192) data+=String.fromCharCode(...bytes.subarray(i,i+8192));
+                    return btoa(data);
                 }
                 if (req.action === 'prepare') {
                     if (window.bad === req.id) throw Error('Unavailable');
@@ -185,8 +199,26 @@ await withSmokeBrowser({args:['--use-fake-device-for-media-stream','--use-fake-u
         await ui('next').click();
         await playing('CCCCCCCCCCC');
         assert.equal(await ui('shuffle').isDisabled(),true);
+        // Simulate a webview with neither H.264 nor AAC installed.
+        await page.evaluate(()=>{HTMLMediaElement.prototype.canPlayType = () => '';});
+        await load('https://youtu.be/ZZZZZZZZZZZ');
+        const waitAudio = () => page.waitForFunction(() => {
+            const video = window.ascilineRemix._playbackVideo();
+            const audio = video?.audio;
+            return video?.isTauriRawVideo && audio?.nodes.size && !video.paused &&
+                audio.context.state === 'running' && audio.nodes.values().next().value.buffer.getChannelData(0)[10] > 0.1;
+        });
+        await waitAudio();
+        await mute.click();
+        await page.waitForFunction(()=>window.ascilineRemix._playbackVideo().audio.gain.gain.value===0);
+        await mute.click();
+        await page.waitForFunction(()=>window.ascilineRemix._playbackVideo().audio.gain.gain.value>0);
+        await videoButton.click();
+        assert.equal(await page.evaluate(()=>window.ascilineRemix._playbackVideo().audio.nodes.size),0);
+        await videoButton.click();
+        await waitAudio();
         assert.deepEqual(errors, []);
-        console.log('YouTube queue passed. Offline, one-ahead, real EOF, wrap, retry, cancel, source switch, shuffle and single clip.');
+        console.log('YouTube queue passed. Offline, one-ahead, real EOF, wrap, retry, cancel, source switch, shuffle, single clip and raw audio fallback.');
     } catch (error) {
         console.error(await page.evaluate(()=>[window.calls,document.querySelector('#youtube-status').textContent,window.ascilineRemix?.params.sourceName]),errors);
         throw error;

@@ -2,7 +2,7 @@ import { canvasTouchGrid, projectCanvasCells } from './renderers/shared/touch-ca
 import { bindTouch, freezeTouch, touchEnabled } from './renderers/shared/touch.js';
 import { applyCanvasCoverage } from './renderers/shared/coverage.js';
 import { VideoIoController, LiveVideoSource, isTransportSource } from './renderers/desktop/video-io.js';
-import { bindYouTube } from './renderers/desktop/youtube.js';
+import { bindYouTube, QueueAudio } from './renderers/desktop/youtube.js';
 import { protectWtfVisibility } from './renderers/shared/wtf-visual-safety.js';
 import { inspectWtfTarget, sampleWtfSource } from './renderers/shared/wtf-visual-probe.js';
 import { renderSpatialCells } from './renderers/shared/spatial-canvas.js';
@@ -3891,6 +3891,10 @@ class TauriRawVideoSource {
         this.canvas.height = this.height;
         this.element = this.canvas;
         try {
+            if (this.options.queueAudio && window.AudioContext) {
+                this.audio = new QueueAudio(this.file.id, decodeBase64Bytes);
+                this.audio.update(this.params);
+            }
             await this._startSession();
         } catch (error) {
             this.destroy();
@@ -3905,6 +3909,7 @@ class TauriRawVideoSource {
     updateParams(params) {
         this.params = { ...params };
         this.loop = params.loop !== false;
+        this.audio?.update(params);
     }
 
     play() {
@@ -3916,10 +3921,12 @@ class TauriRawVideoSource {
     }
 
     pause() {
+        this.audio?.stop();
         this.paused = true;
     }
 
     destroy() {
+        this.audio?.destroy();
         this.destroyed = true;
         this.paused = true;
         this.ended = true;
@@ -3932,6 +3939,7 @@ class TauriRawVideoSource {
     }
 
     async _startSession() {
+        this.audio?.stop();
         const durationSeconds = Number(this.probe?.durationSeconds) || 0;
         const maxFrames = durationSeconds > 0
             ? Math.min(1000000, Math.max(1, Math.ceil(durationSeconds * this.fps) + 2))
@@ -3997,6 +4005,7 @@ class TauriRawVideoSource {
 
     async _tick(now) {
         if (this.paused || this.ended) return;
+        this.audio?.tick(this.clockStart);
         const elapsed = (now - this.clockStart) / 1000 + 0.00001;
         // Keep the newest due image on a late tick without accumulating clock drift.
         let due;
@@ -7045,13 +7054,17 @@ class RendererLabApp {
     _shouldUseTauriRawVideoSource(params) {
         if (!isTauriRuntime()) return false;
         const file = this._tauriRawVideoFile(params);
+        if (file && this.youtube?.owns(params.mediaUrl)) {
+            const video = document.createElement('video');
+            if (!video.canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"')) return true;
+        }
         return Boolean(file && isMkvName(file.name || params.mediaUrl));
     }
 
     async _loadTauriRawVideoSource(params, options) {
         const file = this._tauriRawVideoFile(params);
         if (!file) throw new Error('Native video source is unavailable');
-        const source = new TauriRawVideoSource(file, params, options);
+        const source = new TauriRawVideoSource(file, params, { ...options, queueAudio: this.youtube?.owns(params.mediaUrl) });
         return source.start();
     }
 
@@ -8880,8 +8893,9 @@ class RendererLabApp {
         if (!video) return;
         els.videoPlayback.textContent = video.paused || video.ended ? 'Play' : 'Pause';
         const silent = this.params.muted || this.params.volume === 0;
-        els.videoMute.textContent = video.isTauriRawVideo ? 'No audio' : silent ? 'Unmute' : 'Mute';
-        els.videoMute.disabled = els.videoVolume.disabled = Boolean(video.isTauriRawVideo);
+        const silentVideo = video.isTauriRawVideo && !video.audio;
+        els.videoMute.textContent = silentVideo ? 'No audio' : silent ? 'Unmute' : 'Mute';
+        els.videoMute.disabled = els.videoVolume.disabled = Boolean(silentVideo);
         els.videoVolume.value = this.params.volume;
         els.videoVolume.title = Math.round(this.params.volume * 100) + '%';
     }

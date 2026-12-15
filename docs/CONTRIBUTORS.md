@@ -70,17 +70,21 @@ The browser-only development path does not use native transports. See
 
 ### Optional YouTube Dev package
 
-On Apple silicon, stage the normal video and FFmpeg sidecars, set up an
-Apple Development signing identity and run `npm run bundle:youtube:dev`.
-The [packaging script](../scripts/bundle_youtube_dev.mjs) verifies pinned
-yt-dlp and Deno archives and notices, signs the bundled code and checks
-the versions. Only Deno gets the JIT entitlement. The helpers, licenses
-and input hashes are under `Contents/Resources/youtube`.
+On Apple silicon, Windows x64 or Linux x64, stage video I/O and FFmpeg
+as for a normal desktop build. Run `npm run licenses:sources` followed by
+`npm run bundle:youtube:dev`. The [packager](../scripts/bundle_youtube_dev.mjs)
+checks pinned inputs, builds the isolated Dev identity and runs a local
+playlist and sound test against each extracted payload. The Windows build
+uses the WebView2 offline installer. Linux requires the usual AppImage
+runtime preparation plus unzip, rpm2cpio and cpio on the build host.
 
-Open `youtube-dev/ASCII VJ Remix Dev.app` under the Tauri target directory.
-The command leaves installed apps alone. Quit other Dev instances first
-because they share the Dev identifier, preferences and cache. Ordinary
-builds omit the helpers and hide the queue.
+On Mac, use an Apple Development signing identity. Only Deno gets JIT.
+Open `youtube-dev/ASCII VJ Remix Dev.app` in the Tauri target directory.
+Other platforms use the usual Dev installer output directories. The
+executables are under `resources/youtube` and notices under `resources/licenses`
+in the packaged resources. Quit other Dev instances first because they
+share preferences and cache. Ordinary builds omit the queue helpers.
+See the [publication hold](releases/RELEASE_1.4.0.md#publication-hold).
 
 ### Local development
 

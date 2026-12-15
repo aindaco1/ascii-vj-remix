@@ -35,12 +35,14 @@ pub(crate) enum Request {
     Inventory { kind: String, id: String },
     Prepare { id: String, keep: Option<String> },
     Clear { keep: Option<String> },
+    Audio { id: String, chunk: u32 },
 }
 
 #[derive(Default)]
 pub(crate) struct Jobs {
     generation: AtomicU64,
     worker: Mutex<()>,
+    audio: Mutex<()>,
 }
 impl Jobs {
     pub(crate) fn cancel(&self) -> u64 {
@@ -354,14 +356,7 @@ fn fetch(tools: &Tools, root: &Path, id: &str, cancelled: &impl Fn() -> bool) ->
     Ok(final_path)
 }
 
-fn cache(
-    app: &AppHandle,
-    tools: &Tools,
-    id: Option<&str>,
-    keep: Option<&str>,
-    cancelled: &impl Fn() -> bool,
-) -> Result<Value> {
-    let registry = app.state::<MediaRegistry>();
+fn cache_root(app: &AppHandle) -> Result<PathBuf> {
     let root = app
         .path()
         .app_cache_dir()
@@ -380,7 +375,18 @@ fn cache(
         use std::os::unix::fs::PermissionsExt;
         fs::set_permissions(&root, fs::Permissions::from_mode(0o700)).map_err(|_| STORAGE)?;
     }
-    let root = root.canonicalize().map_err(|_| STORAGE)?;
+    root.canonicalize().map_err(|_| STORAGE)
+}
+
+fn cache(
+    app: &AppHandle,
+    tools: &Tools,
+    id: Option<&str>,
+    keep: Option<&str>,
+    cancelled: &impl Fn() -> bool,
+) -> Result<Value> {
+    let registry = app.state::<MediaRegistry>();
+    let root = cache_root(app)?;
     let registered = registry.list().map_err(|_| STORAGE)?;
     let protected = registered
         .iter()
@@ -431,6 +437,37 @@ fn cache(
     Ok(json!(file))
 }
 
+// Webviews without an MP4 decoder use the existing raw video reader.
+// Four seconds of 48 kHz stereo s16 fit within the same 1 MiB reader limit.
+// The separate lock lets playback continue while the next item is loading.
+fn audio_chunk(tools: &Tools, file: &Path, chunk: u32) -> Result<Vec<u8>> {
+    let start = chunk.checked_mul(4).ok_or(INVALID)?;
+    let mut cmd = sidecar_command(&tools.media.ffmpeg);
+    cmd.args(["-nostdin", "-v", "error", "-ss", &start.to_string(), "-i"])
+        .arg(file)
+        .args([
+            "-t", "4", "-map", "0:a:0", "-ac", "2", "-ar", "48000", "-f", "s16le", "pipe:1",
+        ]);
+    run(&mut cmd, 10, &|| false)
+}
+
+fn cached_audio(app: &AppHandle, tools: &Tools, id: &str, chunk: u32) -> Result<Value> {
+    use base64::{engine::general_purpose::STANDARD, Engine};
+    let jobs = app.state::<Jobs>();
+    let _lock = jobs.audio.lock().map_err(|_| UNAVAILABLE)?;
+    let root = cache_root(app)?;
+    let path = app
+        .state::<MediaRegistry>()
+        .path_for(id)
+        .map_err(|_| INVALID)?;
+    if !clips(&root)?.iter().any(|clip| clip.path == path) {
+        return Err(INVALID);
+    }
+    Ok(Value::String(
+        STANDARD.encode(audio_chunk(tools, &path, chunk)?),
+    ))
+}
+
 #[tauri::command]
 pub(crate) async fn youtube_media(app: AppHandle, request: Request) -> Result<Value> {
     let tools = Tools::bundled(&app);
@@ -438,6 +475,13 @@ pub(crate) async fn youtube_media(app: AppHandle, request: Request) -> Result<Va
         return Ok(json!(tools.is_some()));
     }
     let tools = tools.ok_or(UNAVAILABLE)?;
+    if let Request::Audio { id, chunk } = request {
+        return tauri::async_runtime::spawn_blocking(move || {
+            cached_audio(&app, &tools, &id, chunk)
+        })
+        .await
+        .map_err(|_| UNAVAILABLE)?;
+    }
     let ticket = app.state::<Jobs>().cancel();
     if matches!(request, Request::Cancel) {
         return Ok(Value::Null);

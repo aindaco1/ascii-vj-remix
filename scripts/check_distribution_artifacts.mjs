@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import path from "node:path";
 import os from "node:os";
 import { fileURLToPath } from "node:url";
+import { verifyHelperSources } from "./lib/youtube_helpers.mjs";
 import { tauriTargetDir } from "./lib/tauri_target_dir.mjs";
 import { extractVerifiedAppImage, isElf, separatelyCoveredElf } from "./lib/appimage_provenance.mjs";
 import {
@@ -57,14 +58,12 @@ try {
       "-C",
       src,
     ]);
-    await verifySourceBundle(
-      src,
-      JSON.parse(await readFile(path.join(src, "source-manifest.json"))),
-      manifest,
-    );
+    const snapshot = JSON.parse(await readFile(path.join(src, "source-manifest.json")));
+    await verifySourceBundle(src, snapshot, manifest);
+    if (index === 0) await verifyHelperSources(snapshot);
   }
   console.log(
-    "Corresponding source archive contents and release identity verified.",
+    "Source archive hashes and release identity verified. See YouTube-NOTICE.md for outstanding review.",
   );
   if (!process.argv.includes("--sources-only")) {
     const bundle = path.join(tauriTargetDir(root), profile, "bundle");

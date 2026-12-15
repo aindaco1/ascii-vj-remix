@@ -54,11 +54,8 @@ The [ASCILINE review](https://github.com/YusufB5/ASCILINE/compare/c51cf49d566b05
 informed independent implementations of clip draining, [glyph copy](https://github.com/YusufB5/ASCILINE/pull/74)
 and [3D interaction](https://github.com/YusufB5/ASCILINE/pull/86). This
 candidate keeps Remix's existing license, renderers, preset catalog and
-offline playback. No upstream source, decoder, downloader or hosted player
-was added. YouTube support is limited to a user-initiated
-[Studio export](https://support.google.com/youtube/answer/56100?hl=en)
-and local file selection. Direct URL playback would need a permitted source
-of editable frames. See [YouTube's player policies](https://developers.google.com/youtube/terms/developer-policies).
+offline playback. The original Studio export experiment has been superseded
+by the bundled Dev queue above.
 
 ## Original candidate evidence
 
@@ -100,7 +97,7 @@ byte comparison rules are unchanged.
   packages. Check physical clipboard behavior, touch gestures and the selected
   source workflow separately. Device and platform follow-ups remain on the
   [roadmap](../ROADMAP.md#distribution-and-platform-validation).
-- Keep the branch in draft pending release approval. Merging the version
+- Keep the branch in draft pending release approval. Once the hold is removed, merging the version
   change triggers [automatic publication](../RELEASING.md#release-workflow).
   Verify the final tag, signing, notarization, notices, sources, downloads,
   manifests and 1.3.4 → 1.4.0 updates against published assets. Windows

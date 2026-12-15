@@ -128,6 +128,20 @@ preparation request alone does not call for merging, tagging or dispatching the
 publishing workflow. Record public signing, installer and updater evidence only
 after those stages actually run.
 
+For the [held 1.4.0 candidate](releases/RELEASE_1.4.0.md#publication-hold),
+the version checker blocks GitHub release outputs while keeping local version
+validation available. The draft branch tests bundled installers on the
+runners with installer uploads disabled. The production identity omits the
+helpers. Source archive integrity checks alone cannot establish clearance.
+
+To refresh the Deno notice catalog, extract the pinned Deno archive and run
+`python3 scripts/collect_deno_notices.py PATH_TO_Cargo.lock CACHE_DIR third_party/youtube/Deno-Dependencies.txt.gz`
+with Python 3.11 or newer on the review machine. Inspect unmatched entries
+and verify the dependency versions, V8 and TypeScript notices, tagged source
+trees, and Python source list against yt-dlp's requirements and uv.lock.
+Update [the input hashes](../third_party/youtube/inputs.json) after review.
+Python is only a maintainer tool for this step.
+
 ## Updater Signing
 
 The GitHub Releases updater reads:
