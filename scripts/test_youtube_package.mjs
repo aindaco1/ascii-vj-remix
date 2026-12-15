@@ -7,7 +7,7 @@ import { strict as assert } from 'node:assert';
 import { tauriTargetDir } from './lib/tauri_target_dir.mjs';
 import { extractVerifiedAppImage } from './lib/appimage_provenance.mjs';
 import { verifyManifest, sha256 } from './lib/distribution_licenses.mjs';
-import { inputs } from './lib/youtube_helpers.mjs';
+import { noticeNames } from './lib/youtube_helpers.mjs';
 
 const root = process.cwd();
 const target = tauriTargetDir(root);
@@ -19,7 +19,7 @@ const manifest = JSON.parse(readFileSync('src-tauri/resources/licenses/manifest.
 async function check(resources) {
   await verifyManifest(join(resources, 'licenses'), manifest);
   const index = readFileSync(join(resources, 'licenses/index.html'), 'utf8');
-  for (const name of ['NOTICE.md', 'inputs.json', ...Object.keys(inputs.notices)]) {
+  for (const name of noticeNames) {
     assert(index.includes('YouTube-' + name), 'Missing license in application: ' + name);
   }
   if (!mac) {

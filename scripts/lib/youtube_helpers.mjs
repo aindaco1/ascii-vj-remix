@@ -26,8 +26,10 @@ export async function pinnedFile([url, hash]) {
   return path;
 }
 
+export const noticeNames = ['NOTICE.md', ...Object.keys(inputs.notices).filter(name => !name.endsWith('.json'))];
+
 export async function helperNotices(out) {
-  for (const name of ['NOTICE.md', 'inputs.json', ...Object.keys(inputs.notices)]) {
+  for (const name of noticeNames) {
     const bytes = await readFile(join(folder, name));
     if (inputs.notices[name] && sha256(bytes) !== inputs.notices[name]) {
       throw Error('Changed YouTube notice or source list: ' + name);
@@ -41,7 +43,9 @@ export async function helperNotices(out) {
 // separate from the host OS libraries collected from the Linux AppImage.
 export async function helperSources(out) {
   await mkdir(out, { recursive: true });
-  const python = JSON.parse(await readFile(join(folder, 'python-sources.json')));
+  const lock = await readFile(join(folder, 'python-sources.json'));
+  if (sha256(lock) !== inputs.notices['python-sources.json']) throw Error('Changed helper source inventory');
+  const python = JSON.parse(lock);
   for (const [name, pin] of [...Object.entries(inputs.sources), ...python.map(p => [basename(p[0]), p])]) {
     await copyFile(await pinnedFile(pin), join(out, name));
   }
