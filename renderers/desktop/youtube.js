@@ -95,7 +95,7 @@ export function bindYouTube(app) {
             if (pending === job && !busy) show((index+1) + ' / ' + queue.length + ' · Next ready');
             return file;
         }).catch(() => {
-            job.done = true;
+            job.done = job.failed = true;
             if (pending === job && !busy) show('Next unavailable');
             return null;
         });
@@ -126,7 +126,8 @@ export function bindYouTube(app) {
     async function play(i, closeOnPlay = true) {
         if (busy || !queue[i]) return;
         const item = queue[i];
-        const ready = pending?.item === item ? pending.result : null;
+        // A manual retry must not consume a previously failed preload.
+        const ready = pending?.item === item && !pending.failed ? pending.result : null;
         const op = ++ticket;
         busy = true;
         pending = null;
@@ -154,7 +155,8 @@ export function bindYouTube(app) {
         } catch {
             if (ticket !== op) return;
             busy = false;
-            show('Item unavailable · choose another');
+            preloading = false;
+            show('Item unavailable · try again or choose another');
         }
     }
     el('form').addEventListener('submit',async e => {

@@ -134,7 +134,10 @@ await withSmokeBrowser({args:['--use-fake-device-for-media-stream','--use-fake-u
         await page.waitForFunction(()=>document.querySelector('#youtube-current').textContent.includes('unavailable'));
         assert.equal(await page.evaluate(()=>window.calls.filter(c=>c.id==='BBBBBBBBBBB').length),1);
         await ui('next').click();
+        await page.waitForFunction(()=>document.querySelector('#youtube-current').textContent.includes('try again'));
         await playing('BBBBBBBBBBB');
+        await page.evaluate(()=>window.ascilineRemix.updateMeters());
+        assert.equal(await page.evaluate(()=>window.calls.filter(c=>c.id==='CCCCCCCCCCC').length),2,'Failed retry must wait for an explicit request');
         await page.evaluate(()=>{window.bad=null;});
         await ui('next').click();
         await playing('CCCCCCCCCCC');

@@ -23,9 +23,10 @@ async function check(resources) {
     assert(index.includes('YouTube-' + name.replace(/\.gz$/, '')), 'Missing license in application: ' + name);
   }
   if (!mac) {
+    const dir = win ? join(resources, 'youtube') : join(resources, '../../../libexec/ascii-vj-remix-dev/youtube');
     for (const name of ['yt-dlp', 'deno', 'versions.json']) {
       const file = name + (win && name !== 'versions.json' ? '.exe' : '');
-      assert.equal(sha256(readFileSync(join(resources, 'youtube', file))),
+      assert.equal(sha256(readFileSync(join(dir, file))),
         sha256(readFileSync(join('src-tauri/resources/youtube', file))), 'Modified helper: ' + file);
     }
   }
@@ -53,7 +54,7 @@ if (mac) {
       if (format === 'nsis') run('7z', ['x', '-y', '-o' + dir, archive], {stdio:'pipe'});
       if (format === 'msi') run('msiexec.exe', ['/a', archive, '/qn', 'TARGETDIR=' + dir]);
       const found = readdirSync(dir, { recursive:true, withFileTypes:true })
-        .filter(e => e.name === 'versions.json' && e.parentPath.endsWith('youtube'));
+        .filter(e => e.name === 'YouTube-NOTICE.md' && e.parentPath.endsWith('licenses'));
       assert.equal(found.length, 1, 'Missing or duplicate packaged YouTube resources');
       await check(dirname(found[0].parentPath));
     } finally {

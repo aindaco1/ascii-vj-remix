@@ -95,6 +95,14 @@ impl Tools {
     // another installation. Check the same layout inside every installer.
     fn from_resources(root: &Path) -> Option<Self> {
         use std::env::consts::{ARCH, EXE_SUFFIX, OS};
+        // Tauri puts resources in <prefix>/lib/<product>/resources.
+        // Keep standalone Linux programs outside linuxdeploy's library scan.
+        #[cfg(target_os = "linux")]
+        let dir = root
+            .ancestors()
+            .nth(3)?
+            .join("libexec/ascii-vj-remix-dev/youtube");
+        #[cfg(not(target_os = "linux"))]
         let dir = root.join("youtube");
         let bin = root.join(format!("ffmpeg/{OS}-{ARCH}/bin"));
         let yt = dir.join(format!("yt-dlp{EXE_SUFFIX}"));

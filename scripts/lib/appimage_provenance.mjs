@@ -85,7 +85,7 @@ export function isElf(bytes) {
 export function separatelyCoveredElf(relative, data) {
   // Only the private candidate has non-distro helpers. Verify exact stage
   // bytes, including the executable name, before skipping distro lookup.
-  if (process.env.ASCILINE_YOUTUBE_DEV === "1" && /\/resources\/youtube\/(yt-dlp|deno)$/.test(relative)) {
+  if (process.env.ASCILINE_YOUTUBE_DEV === "1" && /\/usr\/libexec\/ascii-vj-remix-dev\/youtube\/(yt-dlp|deno)$/.test(relative)) {
     return sha256(data) === sha256(readFileSync(path.join("src-tauri/resources/youtube", path.basename(relative))));
   }
   return /(?:^|\/)usr\/bin\/ascii-vj-remix$/.test(relative) ||

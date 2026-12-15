@@ -32,7 +32,7 @@ if (mac) {
   const dest = join(stage, win ? 'yt-dlp.exe' : 'yt-dlp');
   copyFileSync(binary, dest);
   if (win) {
-    run('tar.exe', ['-xf', runtime, '-C', stage, 'deno.exe']);
+    run(join(process.env.SystemRoot, 'System32/tar.exe'), ['-xf', runtime, '-C', stage, 'deno.exe']);
   } else {
     run('unzip', ['-q', runtime, 'deno', '-d', stage]);
     for (const path of [dest, join(stage, 'deno')]) chmodSync(path, 0o755);

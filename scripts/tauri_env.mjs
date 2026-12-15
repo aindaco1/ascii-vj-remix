@@ -40,9 +40,16 @@ if (env.ASCILINE_YOUTUBE_DEV === '1' && process.platform !== 'darwin') {
   const index = args.indexOf('src-tauri/tauri.dev.conf.json');
   if (index < 1 || args[index - 1] !== '--config') throw Error('YouTube requires the Dev build identity');
   const dev = JSON.parse(readFileSync(args[index]));
-  const base = JSON.parse(readFileSync('src-tauri/tauri.conf.json'));
-  dev.bundle.resources = [...base.bundle.resources, 'resources/youtube/**/*'];
-  if (process.platform === 'win32') dev.bundle.windows = { webviewInstallMode: { type: 'offlineInstaller' } };
+  if (process.platform === 'win32') {
+    const base = JSON.parse(readFileSync('src-tauri/tauri.conf.json'));
+    dev.bundle.resources = [...base.bundle.resources, 'resources/youtube/**/*'];
+    dev.bundle.windows = { webviewInstallMode: { type: 'offlineInstaller' } };
+  } else {
+    // linuxdeploy rewrites every ELF under usr/lib. Rewriting a PyInstaller
+    // executable can damage its appended payload. Preserve upstream bytes.
+    const files = { '/usr/libexec/ascii-vj-remix-dev/youtube': 'resources/youtube' };
+    dev.bundle.linux = { appimage: { files }, deb: { files }, rpm: { files } };
+  }
   args[index] = 'src-tauri/tauri.youtube.conf.json';
   writeFileSync(args[index], JSON.stringify(dev));
 }

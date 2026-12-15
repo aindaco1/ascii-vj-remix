@@ -163,17 +163,19 @@ jobs:
           npm run bundle:youtube:dev
           npm run check:distribution -- --sources-only
 
-      - name: Build unsigned Windows test installer
-        if: runner.os == 'Windows' && github.event_name == 'pull_request'
-        shell: bash
+      - name: Build and test self-contained YouTube candidate on Windows
+        shell: pwsh
+        if: runner.os == 'Windows' && env.YOUTUBE_CANDIDATE == 'true'
         run: |
-          if [[ "$YOUTUBE_CANDIDATE" == true ]]; then
-            npm run licenses:sources
-            npm run bundle:youtube:dev
-            npm run check:distribution -- --sources-only
-          else
-            npm run bundle:test
-          fi
+          npm run licenses:sources
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run bundle:youtube:dev
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run check:distribution -- --sources-only
+
+      - name: Build unsigned Windows test installer
+        if: runner.os == 'Windows' && github.event_name == 'pull_request' && env.YOUTUBE_CANDIDATE != 'true'
+        run: npm run bundle:test
 
       - name: Upload unsigned Windows test installer
         if: env.YOUTUBE_CANDIDATE != 'true' && runner.os == 'Windows' && github.event_name == 'pull_request'

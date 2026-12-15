@@ -81,8 +81,9 @@ runtime preparation plus unzip, rpm2cpio and cpio on the build host.
 On Mac, use an Apple Development signing identity. Only Deno gets JIT.
 Open `youtube-dev/ASCII VJ Remix Dev.app` in the Tauri target directory.
 Other platforms use the usual Dev installer output directories. The
-executables are under `resources/youtube` and notices under `resources/licenses`
-in the packaged resources. Quit other Dev instances first because they
+helpers are under `resources/youtube` on Mac and Windows. Linux uses
+`usr/libexec/ascii-vj-remix-dev/youtube` so the AppImage tooling does not
+rewrite them. All three put notices in `resources/licenses`. Quit other Dev instances first because they
 share preferences and cache. Ordinary builds omit the queue helpers.
 See the [publication hold](releases/RELEASE_1.4.0.md#publication-hold).
 

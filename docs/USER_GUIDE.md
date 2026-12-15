@@ -36,8 +36,9 @@ stops the renderer.
 
 **Mute**, **Unmute** and the volume slider control the video's soundtrack.
 The same settings appear under **Playback**. Audio Reactivity controls the
-response of visual effects to sound. Clips using the raw FFmpeg fallback
-show **No audio** because that decoder supplies frames only.
+response of visual effects to sound. Local files using the raw FFmpeg fallback
+show **No audio**. The YouTube queue has a separate audio decoder for this
+case and retains its volume controls.
 
 ### YouTube queue
 
