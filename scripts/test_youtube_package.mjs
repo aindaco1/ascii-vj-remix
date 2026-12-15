@@ -50,7 +50,7 @@ if (mac) {
     try {
       if (format === 'appimage') await extractVerifiedAppImage(root, archive, dir);
       if (format === 'deb') run('dpkg-deb', ['-x', archive, dir]);
-      if (format === 'rpm') run('bash', ['-eo', 'pipefail', '-c', 'rpm2cpio "$1" | cpio -idm --quiet', 'rpm', archive], {cwd:dir});
+      if (format === 'rpm') run('bsdtar', ['-xf', archive, '-C', dir]);
       if (format === 'nsis') run('7z', ['x', '-y', '-o' + dir, archive], {stdio:'pipe'});
       if (format === 'msi') run('msiexec.exe', ['/a', archive, '/qn', 'TARGETDIR=' + dir]);
       const found = readdirSync(dir, { recursive:true, withFileTypes:true })

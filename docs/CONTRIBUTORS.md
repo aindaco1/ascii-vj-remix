@@ -76,7 +76,7 @@ as for a normal desktop build. Run `npm run licenses:sources` followed by
 checks pinned inputs, builds the isolated Dev identity and runs a local
 playlist and sound test against each extracted payload. The Windows build
 uses the WebView2 offline installer. Linux requires the usual AppImage
-runtime preparation plus unzip, rpm2cpio and cpio on the build host.
+runtime preparation plus unzip and bsdtar on the build host.
 
 On Mac, use an Apple Development signing identity. Only Deno gets JIT.
 Open `youtube-dev/ASCII VJ Remix Dev.app` in the Tauri target directory.
