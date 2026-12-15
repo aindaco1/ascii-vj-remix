@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-open-youtube-studio"
+description = "Enables the open_youtube_studio command without any pre-configured scope."
+commands.allow = ["open_youtube_studio"]
+
+[[permission]]
+identifier = "deny-open-youtube-studio"
+description = "Denies the open_youtube_studio command without any pre-configured scope."
+commands.deny = ["open_youtube_studio"]

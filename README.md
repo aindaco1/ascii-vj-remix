@@ -8,6 +8,10 @@ The app is built for VJ-style experimentation: pick a source, choose a preset,
 push the renderer hard, pop the output onto another display, and keep tuning
 the look live while the media keeps running.
 
+The [1.4.0 candidate](docs/releases/RELEASE_1.4.0.md) adds
+[interactive 3D cells](docs/USER_GUIDE.md#interactive-3d-cells), Copy as ASCII
+text, a YouTube Studio handoff for your own uploads and smoother clip endings.
+
 The current published version is **1.3.4 — Preview Recovery**.
 If a WebGPU preview stalls, the app can recover while keeping the current
 source, playback, preset and backend preference. This release also updates
@@ -78,7 +82,8 @@ Media and audio analysis stay local unless you enable a video output. NDI sends
 video over the LAN; Syphon shares it with apps on the same Mac. Sharing starts
 off on launch. The app bundles its runtime assets; intentional internet paths
 are signed updater checks/downloads and production-only reviewed, sanitized
-crash reports. See
+crash reports. In 1.4 you can also explicitly open YouTube Studio in your
+browser. Rendering uses the local file you select. See
 [privacy and offline behavior](docs/USER_GUIDE.md#privacy-and-offline-behavior).
 
 ## Install Guide

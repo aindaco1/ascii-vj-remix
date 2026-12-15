@@ -1,6 +1,6 @@
 {
   "name": "ascii-vj-remix",
-  "version": "1.3.4",
+  "version": "1.4.0",
   "private": true,
   "workspaces": [
     "crash-relay"
@@ -61,7 +61,10 @@
     "media:native-session-preview": "node scripts/cargo_env.mjs run --manifest-path src-tauri/Cargo.toml --example native_session_preview --",
     "media:pipeline-preview": "node scripts/cargo_env.mjs run --manifest-path src-tauri/Cargo.toml --example pipeline_preview --",
     "midi:probe": "node scripts/cargo_env.mjs run --manifest-path src-tauri/Cargo.toml --example midi_probe --",
-    "smoke:static": "npm run build && node scripts/smoke_static_pages.mjs && node scripts/smoke_video_playback.mjs",
+    "smoke:static": "npm run build && node scripts/smoke_static_pages.mjs && npm run smoke:video-playback && npm run smoke:youtube-studio",
+    "smoke:youtube-studio": "node scripts/smoke_youtube_studio.mjs",
+    "smoke:ascii-copy": "node scripts/smoke_ascii_copy.mjs",
+    "smoke:touch": "node scripts/smoke_touch.mjs",
     "smoke:video-playback": "node scripts/smoke_video_playback.mjs",
     "smoke:native-output": "node scripts/smoke_native_output_perf.mjs",
     "smoke:ui-perf": "node scripts/smoke_ui_perf.mjs",

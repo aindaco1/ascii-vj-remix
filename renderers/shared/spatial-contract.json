@@ -1,5 +1,10 @@
 {
   "visualMode": {"default":"flat","label":"Visual mode","options":[["flat","Flat media"],["city","City streets"],["corridor","Media corridor"],["coast","Wet coast"],["cathedral","Vaulted hall"],["relief","Brightness relief \u00b7 experimental"],["orbitals","Orbitals"],["ruins","Recursive ruins"],["mandelbrot","Mandelbrot dive"],["mandelbulb","Mandelbulb"],["mandelbox","Mandelbox"]]},
+  "touchEffect": {"global":true,"default":"off","label":"3D touch","description":"Drag to orbit, Shift-drag to pan, scroll to zoom.","options":[["off","Off"],["hole","Hole"],["bump","Bump"],["repel","Repel"],["ripple","Ripple"],["blast","Blast"],["melt","Melt"],["view","View only"]]},
+  "touchPower": {"global":true,"default":1,"label":"Touch power","min":0,"max":2,"step":0.01},
+  "touchDepth": {"global":true,"default":0.6,"label":"Cell depth","min":0,"max":1,"step":0.01},
+  "touchStyle": {"global":true,"default":"columns","label":"Cell shape","options":[["columns","Columns"],["tiles","Floating tiles"]]},
+  "touchOrbit": {"global":true,"default":false,"label":"Auto orbit"},
   "sceneRoute": {"modes":["city","corridor","coast","cathedral","relief","orbitals","ruins","mandelbrot","mandelbulb","mandelbox"],"default":"drive","label":"Camera route","options":[["drive","Forward / wrapped"],["weave","Street weave"],["orbit","Look around / orbit"]]},
   "sceneSpeed": {"default":0.65,"label":"Travel speed","min":-4,"max":4,"step":0.05},
   "sceneFreeze": {"default":false,"label":"Freeze scene"},

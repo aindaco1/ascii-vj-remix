@@ -67,6 +67,11 @@ physical privacy-grant and transport behavior after updating remain follow-ups.
 
 ## Productized Stream Mode
 
+- Start the next [ASCILINE comparison](https://github.com/YusufB5/ASCILINE/commits/main/)
+  after [f9d9e5e](https://github.com/YusufB5/ASCILINE/commit/f9d9e5e52f94a667fef34e3d273b852c77e220ed).
+  Require a measured playback or bandwidth problem before adding codecs, a
+  streaming server or download caching. Keep the [source review](CONTRIBUTORS.md#license).
+
 - Decide whether a normal-user stream source uses the Rust/FFmpeg session path,
   a bundled sidecar, an external connector, or a reviewed combination.
 - Keep Python/FastAPI as development/reference infrastructure unless it becomes
@@ -111,8 +116,8 @@ physical privacy-grant and transport behavior after updating remain follow-ups.
   Overlay and bounded Reports diagnostics.
 - Add repeatable optimized-build benchmarks for main preview and Pop Out.
 - Add synthetic timestamped camera-latency and audio-response tests.
-- Track frame rate, frame drops, upload/skip counts, and parameter propagation
-  with comparable benchmark output.
+- Compare source timestamps, preview submissions, actual Pop Out presentation,
+  dropped frames and upload skips across platforms. Count parameter changes separately.
 - Repeat the 0.9.11 1080p/audio/native-output workload on the Apple M1/16 GB
   reference floor and a comparable physical Windows integrated-GPU machine;
   retain automated Windows/Linux build and renderer smokes between physical

@@ -273,6 +273,24 @@ Compare rendering against the existing performance gates; do not lower them to
 obtain a latency result. Physical listening, audio-interface/loopback timing,
 system-audio capture and Windows/Linux hardware remain separate manual checks.
 
+### 1.4 playback, copy and 3D checks
+
+- `npm run smoke:static` includes `smoke:video-playback` and
+  `smoke:youtube-studio`. The fixtures simulate desktop IPC, including an
+  exhausted reader with pending frames and canceled file selection. They
+  need no YouTube account. Verify browser handoff and an owned export
+  separately on the installed desktop build.
+- `npm run smoke:ascii-copy` checks real glyphs against controlled clipboard
+  outcomes. `npm run smoke:touch` compares resting, active and recovered
+  pixels on WebGL2, offscreen WebGPU and Canvas, plus mouse and keyboard input.
+- On a native GPU host, run
+  `node scripts/cargo_env.mjs test --manifest-path src-tauri/Cargo.toml --lib native_gpu_ -- --ignored`
+  for presentation and coverage readback. Compare an optimized
+  `smoke:ui-perf` run with and without
+  `ASCILINE_UI_PERF_SMOKE_SPATIAL='{"touchEffect":"ripple"}'`. Keep the
+  source, grid and audio settings constant. Record actual preview and
+  presentation rates separately from parameter updates.
+
 ### Renderer Backend Changes
 
 ```bash

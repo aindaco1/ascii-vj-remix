@@ -300,6 +300,7 @@ if (!mainCapability) {
   const requiredMainPermissions = [
     'core:app:allow-name',
     'dialog:allow-open',
+    'allow-open-youtube-studio',
     'allow-get-video-io-status', 'allow-discover-video-sources', 'allow-configure-video-io',
     'allow-update-video-io-params', 'allow-read-video-io-frame', 'allow-write-video-io-frame', 'allow-open-video-io-popout',
     'core:event:allow-unlisten',
@@ -396,6 +397,7 @@ if (!outputCapability) {
   for (const forbidden of [
     'core:app:allow-name',
     'dialog:allow-open',
+    'allow-open-youtube-studio',
     'allow-get-video-io-status', 'allow-discover-video-sources', 'allow-configure-video-io',
     'allow-update-video-io-params', 'allow-read-video-io-frame', 'allow-write-video-io-frame', 'allow-open-video-io-popout',
     'core:event:allow-emit-to',

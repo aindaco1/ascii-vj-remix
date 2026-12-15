@@ -72,6 +72,9 @@ ASCII/cell visuals.
   See [pilot boundaries](proposals/software-licensing-pilot.md). User-enabled NDI® discovery/input/output is an
   explicit LAN video-sharing path; Syphon is local to the Mac. See
   [native transport security](SECURITY.md#native-video-transport-boundary).
+- The optional YouTube Studio action hands one fixed HTTPS destination and
+  optional validated video ID to the system browser. Keep credentials,
+  downloads and remote playback outside the app. Reuse the file picker.
 - Preserve the app name: ASCII VJ Remix.
 - Preserve the native app direction for macOS, Windows, and Linux.
 - Do not reframe browser mode as the product. Browser/Vite paths are useful for

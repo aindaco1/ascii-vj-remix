@@ -1,0 +1,49 @@
+# 1.4.0 interactive 3D and playback
+
+**Unreleased candidate, December 15, 2026.** The published version remains
+[1.3.4](RELEASE_1.3.4.md). The [changelog](../../CHANGELOG.md) and
+[user guide](../USER_GUIDE.md#interactive-3d-cells) cover the new controls.
+
+## Scope
+
+The [ASCILINE review](https://github.com/YusufB5/ASCILINE/compare/c51cf49d566b051f010d2d3f590af31793ece55b...f9d9e5e52f94a667fef34e3d273b852c77e220ed)
+informed independent implementations of clip draining, [glyph copy](https://github.com/YusufB5/ASCILINE/pull/74)
+and [3D interaction](https://github.com/YusufB5/ASCILINE/pull/86). This
+candidate keeps Remix's existing license, renderers, preset catalog and
+offline playback. No upstream source, decoder, downloader or hosted player
+was added. YouTube support is limited to a user-initiated
+[Studio export](https://support.google.com/youtube/answer/56100?hl=en)
+and local file selection. Direct URL playback would need a permitted source
+of editable frames. See [YouTube's player policies](https://developers.google.com/youtube/terms/developer-policies).
+
+## Development evidence
+
+| Area | Local checks |
+| --- | --- |
+| Release preparation | Synchronized 1.4.0 manifests, public signing configuration preflight, pinned FFmpeg and native video runtime checks. |
+| Playback | Controlled 1–6 frame clips, loop and stop, 60 → 30 → 60 FPS, late session responses, ordered ZLIB/RAW/DELTA and bounded queue recovery. Media pipeline and native batch checks passed. |
+| Preview and Pop Out | Six distinct effect frames, recovery and return to flat on WebGL2, WebGPU, Canvas and native wgpu. Browser checks cover pointer, keyboard, camera, Freeze, Reset and the native payload. Both hardware GPU readback tests passed on Apple silicon. |
+| Text | Real glyph and coverage reads across the three preview paths. Clipboard success and rejection were simulated. The fallback dialog, Unicode, transparency and transition guards passed. |
+| Studio | Validated URLs and native command boundaries. A browser fixture simulated OS launch and file selection and verified local playback, errors and cancellation without an account. |
+
+The WebGPU browser tests use an offscreen target. Local development builds
+use the Dev identifier. Check the [test matrix](../TESTING.md#14-playback-copy-and-3d-checks)
+for reproduction steps.
+
+## Before publishing
+
+- Verify Desktop CI on the candidate, including Windows and Linux development
+  packages. Check physical clipboard behavior, touch gestures and a signed-in
+  Studio export separately. Device and platform follow-ups remain on the
+  [roadmap](../ROADMAP.md#distribution-and-platform-validation).
+- Keep the branch in draft pending release approval. Merging the version
+  change triggers [automatic publication](../RELEASING.md#release-workflow).
+  Verify the final tag, signing, notarization, notices, sources, downloads,
+  manifests and 1.3.4 → 1.4.0 updates against published assets. Windows
+  installers retain unsigned-preview status.
+
+## Rollback
+
+Turn 3D touch off to restore normal presentation immediately. To revert the
+candidate, quit Dev and launch the installed 1.3.4 app. Presets need no
+migration.

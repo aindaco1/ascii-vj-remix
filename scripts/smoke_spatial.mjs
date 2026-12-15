@@ -56,19 +56,8 @@ try {
         const originalLoad=a.loadStaticSource;
         a.loadStaticSource=async()=>source;
         const cases=[],mediaResponse=[],gpuCells=new Map();
-        const read=async r=>{
-            if(r.gl){
-                const out=new Uint8Array(r.cols*r.rows*4),raw=new Uint8Array(out.length),gl=r.gl;
-                gl.bindFramebuffer(gl.FRAMEBUFFER,r.cellFramebuffer);gl.readPixels(0,0,r.cols,r.rows,gl.RGBA,gl.UNSIGNED_BYTE,raw);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-                for(let y=0;y<r.rows;y++)out.set(raw.subarray((r.rows-1-y)*r.cols*4,(r.rows-y)*r.cols*4),y*r.cols*4);
-                if(gl.getError())throw Error('WebGL cell readback failed');return out;
-            }
-            const stride=Math.ceil(r.cols*4/256)*256;
-            const buffer=r.device.createBuffer({size:stride*r.rows,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
-            const encoder=r.device.createCommandEncoder();encoder.copyTextureToBuffer({texture:r.cellColorTexture},{buffer,bytesPerRow:stride},[r.cols,r.rows]);r.device.queue.submit([encoder.finish()]);await buffer.mapAsync(GPUMapMode.READ);
-            const raw=new Uint8Array(buffer.getMappedRange()),out=new Uint8Array(r.cols*r.rows*4);
-            for(let y=0;y<r.rows;y++)out.set(raw.subarray(y*stride,y*stride+r.cols*4),y*r.cols*4);buffer.unmap();buffer.destroy();return out;
-        };
+        const {readGpuCells}=await import('/renderers/shared/cell-readback.js');
+        const read=async r=>(await readGpuCells(r)).cells;
         const scenarios = [
             ...['flat','city','corridor','coast','cathedral','relief','orbitals','ruins','mandelbrot','mandelbulb','mandelbox'].map(visualMode=>({visualMode})),
             ...FRACTAL_ACCENT_PRESETS.map(p=>({visualMode:'flat',accent:p.id,params:p.params})),

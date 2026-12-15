@@ -37,6 +37,8 @@ FFmpeg sidecars, signed update artifacts, and reviewed/sanitized crash reports.
 | Mic/input audio | Web Audio and native Tauri providers | Medium | Requires OS privacy permission. Analysis features are bounded. |
 | System/display audio | Browser display audio when present; native desktop providers where available | Medium | Platform permissions vary. Do not broaden capture beyond feature needs. |
 | Presets/settings | Local browser storage, IndexedDB, imported/exported JSON | Low to Medium | User-authored data. Validate imports before applying. |
+| Copy as ASCII text | Explicit WebView plain-text write | Low | One glyph grid per action. No clipboard read permission or background capture. Exclude text from reports. |
+| YouTube Studio | Main-window-only `open_youtube_studio` command | Medium | Rust accepts an optional 11-character video ID and builds the Studio URL. No arbitrary URL, arguments, session credentials, embedded page or added network origin. Only the existing picker grants file access. |
 | Screenshots | Main-window-only Rust Desktop writer | Medium | Accepts only bounded PNG bytes, creates a unique file, and returns no path. No broad filesystem scope or save dialog. |
 | Output window | Tauri output window with minimal permissions | Medium | Must not expose media selection, filesystem, updater, or broad command APIs. |
 | Tauri commands | `src-tauri/src/lib.rs` plus capability files | High | Treat every command as a security boundary. Validate inputs in Rust. |

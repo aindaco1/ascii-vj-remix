@@ -103,6 +103,7 @@ const EXPECTED_MIDI_HARDWARE_COMMANDS = new Set([
 ]);
 
 const NON_FATAL_DIAGNOSTIC_COMMANDS = new Set([
+    'open_youtube_studio',
     'record_media_diagnostic'
 ]);
 
@@ -196,6 +197,10 @@ function redactDiagnosticText(value) {
         .replace(/\/Users\/[^\s"']+/g, '[redacted-path]')
         .replace(/[A-Za-z]:\\[^\s"']+/g, '[redacted-path]')
         .slice(0, 1000);
+}
+
+function openTauriYouTubeStudio(videoId) {
+    return invokeTauri('open_youtube_studio', { videoId });
 }
 
 async function openTauriMediaFile() {
@@ -681,6 +686,7 @@ export {
     listTauriMidiPorts,
     listTauriOutputDisplays,
     openTauriMediaFile,
+    openTauriYouTubeStudio,
     openTauriOutputWindow,
     probeTauriMediaFile,
     readTauriInputAudioFeatures,

@@ -104,7 +104,11 @@ Minimum keyboard behavior:
 - Enter/Space activates buttons and toggles.
 - Arrow keys operate sliders and native selects.
 - Escape closes transient menus, popovers, and dialogs.
-- Focus is not trapped in the preview/output canvas.
+- Focus is not trapped in the preview/output canvas. When 3D touch is on,
+  the preview is a tab stop with arrow-key movement and a center trigger.
+  See [keyboard controls](USER_GUIDE.md#interactive-3d-cells).
+- The Copy control has an accessible name and live status. Denied writes
+  open a selected read-only field. Escape returns focus to the invoking button.
 - Opening and closing Pop Out does not steal focus permanently from the main
   controls.
 

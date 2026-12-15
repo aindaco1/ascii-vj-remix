@@ -11,6 +11,7 @@ pub mod native_output;
 pub mod screenshot;
 pub mod system_audio;
 pub mod video_io;
+mod youtube_studio;
 
 use tauri::Manager;
 
@@ -50,6 +51,7 @@ pub fn run() {
             crash_reporter::capture_crash_report,
             crash_reporter::discard_crash_reports,
             crash_reporter::submit_crash_reports,
+            youtube_studio::open_youtube_studio,
             desktop_bridge::select_media_file,
             desktop_bridge::list_media_files,
             desktop_bridge::forget_media_file,

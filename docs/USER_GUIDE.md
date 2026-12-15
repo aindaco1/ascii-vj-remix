@@ -14,10 +14,18 @@ Start with the [install guide](../README.md#install-guide) and
 - Built-in Demo Image, used as the default startup source.
 - Built-in H.264/MP4 Demo Video on macOS and Windows, with a matching VP8/WebM
   asset selected on clean Linux installations.
-- User-selected local image and video files.
+- User-selected local image and video files. For a video you uploaded to YouTube,
+  select **Source → YouTube Studio**. Leave the field empty for Studio home
+  or paste a YouTube video, Shorts or Studio link. **Open Studio in browser**
+  opens the site in your default browser. Sign in there if needed. In
+  **Content**, open your video's menu and choose **Download**. Return to
+  Remix and select **Choose local file** to load that MP4. See Google's
+  [export instructions and availability limits](https://support.google.com/youtube/answer/56100?hl=en).
+  Public YouTube links and playlists cannot play directly in Remix.
 - MKV selection support in the desktop file picker. If the platform webview
   cannot decode the built-in demo or a selected video, the desktop app retries
-  it through the bundled FFmpeg path.
+  it through the bundled FFmpeg path. Target FPS controls rendering speed.
+  The clip runs on its own clock. With Loop off the last frame stays visible.
 - Local webcam/camera input.
 - Multiple simultaneous cameras when the operating system and desktop runtime
   allow it.
@@ -99,6 +107,48 @@ NDI® is a registered trademark of Vizrt NDI AB. [About NDI](https://ndi.video/)
   while its lookup and cycling ranges stay intact; fixed glyph colors keep
   their chosen color.
 - Stats overlay is enabled by default and remains user-controlled.
+
+### Copy as ASCII text
+
+Select the clipboard icon next to Screenshot while a glyph frame is visible.
+Paste into a monospaced editor with wrapping off. Each cell contributes a
+character, including spaces for fully transparent cells. Unicode glyphs keep
+their original characters. Some fonts display wide characters across two
+columns. The text captures the grid before 3D movement. Use Screenshot to
+keep colors, camera angle and depth. Copy is disabled for solid and pixel
+output, stopped or unavailable frames, and crossfades.
+
+If clipboard access fails, press **⌘C** or **Ctrl+C** in the preselected
+text dialog. Escape closes the dialog and returns focus to Copy.
+
+### Interactive 3D cells
+
+Start with **Space / Motion → 3D touch → View only**. Bright cells stand
+higher. Adjust **Cell depth**, choose **Columns** or **Floating tiles** and
+try **Auto orbit** for a slow camera move. Select an effect in the same menu
+and set its strength with **Touch power**. The preview controls the audience
+view. Choose **Off** to return to the original picture.
+
+| Effect | Live action |
+| --- | --- |
+| Hole | Hover to swirl nearby cells. Click to pull the whole picture in and burst back out. |
+| Bump | Move over the grid to raise a mound, or tap to pulse it. |
+| Repel | Push cells away from the pointer, or tap for a short shove. |
+| Ripple | Click to send a wave across the grid. |
+| Blast | Click to toss nearby cells into the air. They tumble, land and slide home. |
+| Melt | Click to make dark cells drip down and reform while brighter cells hold their position. |
+
+A new click or tap replaces the current gesture. **Trigger at center** works
+without a pointer. Drag to orbit, Shift-drag or right-drag to pan, and scroll
+or pinch to zoom. With the preview focused, use arrows to orbit, Shift +
+arrows to pan, **+** and **−** to zoom, **Home** to reset the view and
+**Enter** or **Space** to trigger the center. **Freeze scene** holds the
+motion while video continues. **Reset scene / trails** also clears the
+gesture and centers the camera.
+
+The 3D controls stay with you when changing presets. Pointer coordinates and
+camera position last only for the session. If performance drops, reduce
+Columns or switch off 3D touch. Canvas uses a simpler projection.
 
 ### Presets and Live Controls
 
@@ -479,8 +529,12 @@ ASCII VJ Remix is designed to be local-first.
   is visible to the network service.
 - The packaged app does not download renderer assets, fonts, codecs, models, or
   media providers at runtime.
-- Intentional internet paths are limited to the Tauri updater and production-only
-  reviewed/sanitized crash reports.
+- The standard desktop app uses the internet for the updater and reviewed
+  production crash reports. Only **Open Studio in browser** sends you to
+  YouTube Studio. Remix passes the Studio address and optional video ID to
+  your browser. Account access and downloads stay in the browser.
+- **Copy as ASCII text** writes a single plain-text frame to your system
+  clipboard. The app never reads your clipboard.
 - Crash reports exclude local media diagnostics and arbitrary logs. Renderer
   failures include only bounded, sanitized preset/backend events so users can
   review and send enough context to diagnose a fallback.
