@@ -68,6 +68,22 @@ macOS arm64 and Windows/Linux x64, and must run before desktop builds/checks.
 The browser-only development path does not use native transports. See
 [native runtime packaging](RELEASING.md#native-video-runtime-packaging).
 
+### Optional YouTube Dev package
+
+On Apple silicon, stage the normal video and FFmpeg sidecars, set up an
+Apple Development signing identity and run `npm run bundle:youtube:dev`.
+The [packaging script](../scripts/bundle_youtube_dev.mjs) verifies pinned
+yt-dlp and Deno archives and notices, signs the bundled code and checks
+the versions. Only Deno gets the JIT entitlement. The helpers, licenses
+and input hashes are under `Contents/Resources/youtube`.
+
+Open `youtube-dev/ASCII VJ Remix Dev.app` under the Tauri target directory.
+The command leaves installed apps alone. Quit other Dev instances first
+because they share the Dev identifier, preferences and cache. Ordinary
+builds omit the helpers and hide the queue.
+
+### Local development
+
 Run the browser dev server:
 
 ```bash

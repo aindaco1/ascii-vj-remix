@@ -197,7 +197,7 @@ struct RawVideoSession {
 }
 
 impl MediaRegistry {
-    fn register(&self, app: &AppHandle, path: PathBuf) -> Result<RegisteredMediaFile, String> {
+    pub(crate) fn register(&self, app: &AppHandle, path: PathBuf) -> Result<RegisteredMediaFile, String> {
         let path = std::fs::canonicalize(path)
             .map_err(|error| format!("selected media path could not be resolved: {error}"))?;
         let metadata = std::fs::metadata(&path)
@@ -246,7 +246,7 @@ impl MediaRegistry {
         Ok(file)
     }
 
-    fn list(&self) -> Result<Vec<RegisteredMediaFile>, String> {
+    pub(crate) fn list(&self) -> Result<Vec<RegisteredMediaFile>, String> {
         let inner = self
             .inner
             .lock()
@@ -256,7 +256,7 @@ impl MediaRegistry {
         Ok(files)
     }
 
-    fn forget(&self, app: &AppHandle, id: &str) -> Result<bool, String> {
+    pub(crate) fn forget(&self, app: &AppHandle, id: &str) -> Result<bool, String> {
         let mut inner = self
             .inner
             .lock()

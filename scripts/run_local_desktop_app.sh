@@ -68,7 +68,9 @@ if [[ "$SOURCE_APP_ID" != "$APP_ID" ]]; then
   exit 1
 fi
 
-pkill -f '/ASCII VJ Remix Dev.app/Contents/MacOS/ascii-vj-remix|/debug/ascii-vj-remix' 2>/dev/null || true
+if [[ "${1:-}" != "--package-only" ]]; then
+  pkill -f '/ASCII VJ Remix Dev.app/Contents/MacOS/ascii-vj-remix|/debug/ascii-vj-remix' 2>/dev/null || true
+fi
 
 ENTITLEMENTS="$ROOT_DIR/src-tauri/Entitlements.plist"
 
@@ -105,6 +107,8 @@ if [[ "$CODESIGN_IDENTITY" != "-" && "$DESIGNATED_REQUIREMENT" == *"cdhash H\""*
   echo "ASCII VJ Remix local run: stable signing produced a code-hash-only identity; refusing to launch." >&2
   exit 1
 fi
+
+if [[ "${1:-}" == "--package-only" ]]; then exit 0; fi
 
 if [[ "${ASCILINE_RESET_TCC:-0}" == "1" ]]; then
   /usr/bin/tccutil reset Camera "$APP_ID" || true

@@ -11,7 +11,7 @@ pub mod native_output;
 pub mod screenshot;
 pub mod system_audio;
 pub mod video_io;
-mod youtube_studio;
+mod youtube;
 
 use tauri::Manager;
 
@@ -20,6 +20,12 @@ pub fn run() {
     tauri::Builder::default()
         .manage(software_licensing::LicensingState::default())
         .manage(desktop_bridge::MediaRegistry::default())
+        .manage(youtube::Jobs::default())
+        .on_window_event(|window, event| {
+            if window.label() == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
+                window.state::<youtube::Jobs>().cancel();
+            }
+        })
         .manage(desktop_bridge::MediaSessions::default())
         .manage(desktop_bridge::RawVideoSessions::default())
         .manage(native_output::NativeOutputState::default())
@@ -51,7 +57,7 @@ pub fn run() {
             crash_reporter::capture_crash_report,
             crash_reporter::discard_crash_reports,
             crash_reporter::submit_crash_reports,
-            youtube_studio::open_youtube_studio,
+            youtube::youtube_media,
             desktop_bridge::select_media_file,
             desktop_bridge::list_media_files,
             desktop_bridge::forget_media_file,

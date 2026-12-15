@@ -24,6 +24,7 @@ flate2 = "1"
 base64 = "0.22"
 cpal = "0.18.1"
 image = { version = "0.25", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
+tempfile = "3"
 libloading = "0.8.9"
 midir = "0.11.0"
 pollster = "0.4"
@@ -42,6 +43,7 @@ time = { version = "0.3", features = ["formatting"] }
 wgpu = { version = "29", default-features = false, features = ["std", "parking_lot", "wgsl", "metal", "vulkan", "dx12", "gles"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
 security-framework = "=3.7.0"
 block2 = "0.6.2"
 objc2 = "0.6.4"
@@ -55,6 +57,4 @@ windows = { version = "0.62.2", features = [
   "Win32_Foundation",
   "Win32_Media_MediaFoundation",
   "Win32_System_Com",
-  "Win32_UI_Shell",
-  "Win32_UI_WindowsAndMessaging",
 ] }

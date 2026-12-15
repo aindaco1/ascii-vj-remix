@@ -29,7 +29,7 @@
     "allow-capture-crash-report",
     "allow-discard-crash-reports",
     "allow-submit-crash-reports",
-    "allow-open-youtube-studio",
+    "allow-youtube-media",
     "allow-select-media-file",
     "allow-list-media-files",
     "allow-forget-media-file",

@@ -10,7 +10,9 @@ the look live while the media keeps running.
 
 The [1.4.0 candidate](docs/releases/RELEASE_1.4.0.md) adds
 [interactive 3D cells](docs/USER_GUIDE.md#interactive-3d-cells), Copy as ASCII
-text, a YouTube Studio handoff for your own uploads and smoother clip endings.
+text and smoother clip endings. This branch also offers a separate Apple
+silicon [YouTube Dev build](docs/USER_GUIDE.md#youtube-queue) with link
+playback for videos, playlists and channels.
 
 The current published version is **1.3.4 — Preview Recovery**.
 If a WebGPU preview stalls, the app can recover while keeping the current
@@ -82,8 +84,8 @@ Media and audio analysis stay local unless you enable a video output. NDI sends
 video over the LAN; Syphon shares it with apps on the same Mac. Sharing starts
 off on launch. The app bundles its runtime assets; intentional internet paths
 are signed updater checks/downloads and production-only reviewed, sanitized
-crash reports. In 1.4 you can also explicitly open YouTube Studio in your
-browser. Rendering uses the local file you select. See
+crash reports. The optional YouTube Dev build also contacts YouTube when
+you load a link and downloads the current and next clips for local playback. See
 [privacy and offline behavior](docs/USER_GUIDE.md#privacy-and-offline-behavior).
 
 ## Install Guide

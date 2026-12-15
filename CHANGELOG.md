@@ -7,8 +7,9 @@
   Ripple, Blast and Melt in the preview or from the keyboard.
 - **Copy as ASCII text** copies one glyph frame with Unicode, spaces and line
   breaks. If clipboard access fails, copy the selected text in the dialog.
-- Open YouTube Studio from Source to export one of your uploads in the
-  browser, then choose its local MP4 in Remix.
+- In the optional Apple silicon Dev build, paste a YouTube video, playlist
+  or channel link into **Source → YouTube**. Play a local copy while Remix
+  prepares the next clip. This experiment replaces the Studio handoff.
 - Finish the last buffered frames of FFmpeg clips before stopping or looping.
   Target FPS changes keep the media clock running at the same speed.
 - Keep adaptive Stream packets in order and discard work from old sessions.

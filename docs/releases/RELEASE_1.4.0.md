@@ -4,7 +4,24 @@
 [1.3.4](RELEASE_1.3.4.md). The [changelog](../../CHANGELOG.md) and
 [user guide](../USER_GUIDE.md#interactive-3d-cells) cover the new controls.
 
-## Scope
+## Local YouTube Dev variant
+
+This branch replaces the original Studio handoff with an experimental
+[YouTube queue](../USER_GUIDE.md#youtube-queue) in a separate Apple silicon
+Dev package. It bundles yt-dlp and Deno, prepares one upcoming clip and
+reuses the local media pipeline. It has no public release or updater.
+Check service permissions, helper licensing and redistribution, signing
+and authorized live-site playback before considering public distribution.
+
+The signed Dev app passed strict signature and bundled helper checks. A
+104-entry offline fixture returned the first 100 items in order. A separate
+test bundle fed local media to the same native commands. It played the first
+recording during the second download, reused the cached file, verified it
+with FFprobe and cleared the cache while protecting playback. Browser tests
+covered automatic advance, shuffle, wrap, retry and cancellation. These
+checks did not contact YouTube.
+
+## Original candidate scope
 
 The [ASCILINE review](https://github.com/YusufB5/ASCILINE/compare/c51cf49d566b051f010d2d3f590af31793ece55b...f9d9e5e52f94a667fef34e3d273b852c77e220ed)
 informed independent implementations of clip draining, [glyph copy](https://github.com/YusufB5/ASCILINE/pull/74)
@@ -16,7 +33,7 @@ was added. YouTube support is limited to a user-initiated
 and local file selection. Direct URL playback would need a permitted source
 of editable frames. See [YouTube's player policies](https://developers.google.com/youtube/terms/developer-policies).
 
-## Development evidence
+## Original candidate evidence
 
 | Area | Local checks |
 | --- | --- |
@@ -53,8 +70,8 @@ byte comparison rules are unchanged.
 ## Before publishing
 
 - Verify Desktop CI on the candidate, including Windows and Linux development
-  packages. Check physical clipboard behavior, touch gestures and a signed-in
-  Studio export separately. Device and platform follow-ups remain on the
+  packages. Check physical clipboard behavior, touch gestures and the selected
+  source workflow separately. Device and platform follow-ups remain on the
   [roadmap](../ROADMAP.md#distribution-and-platform-validation).
 - Keep the branch in draft pending release approval. Merging the version
   change triggers [automatic publication](../RELEASING.md#release-workflow).

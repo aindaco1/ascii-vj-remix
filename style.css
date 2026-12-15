@@ -1085,7 +1085,7 @@ dialog::backdrop {
 }
 
 #youtube-dialog {
-    width: min(410px, 92vw);
+    width: min(480px, 92vw);
     line-height: 1.5;
 }
 
@@ -1098,11 +1098,17 @@ dialog::backdrop {
 }
 
 #youtube-form button,
-#youtube-pick {
+#youtube-list {
     width: 100%;
 }
 
-#youtube-status {
+#youtube-dialog { max-height: 88vh; overflow-y: auto; }
+#youtube-list { height: auto; padding: 4px; }
+#youtube-list option { overflow: hidden; text-overflow: ellipsis; padding: 4px; }
+#youtube-bar:not([hidden]) { display: flex; gap: 4px; margin: 4px 6px; }
+#youtube-bar button { font-size: 11px; min-height: 24px; }
+#youtube-current { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#youtube-dialog small, #youtube-status {
     color: var(--muted);
 }
 

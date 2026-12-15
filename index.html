@@ -111,8 +111,13 @@
                     </div>
                     <div class="source-actions">
                         <button id="add-custom-file" type="button">Add Custom File</button>
-                        <button id="youtube-import" type="button" aria-haspopup="dialog" aria-controls="youtube-dialog" hidden>YouTube Studio</button>
+                        <button id="youtube-import" type="button" aria-haspopup="dialog" aria-controls="youtube-dialog" hidden>YouTube</button>
                         <input id="local-media-file" class="visually-hidden" type="file" accept=".mp4,.webm,.mkv,.jpg,.jpeg,.png,.gif,.svg,video/mp4,video/webm,video/x-matroska,image/jpeg,image/png,image/gif,image/svg+xml" tabindex="-1" aria-hidden="true">
+                    </div>
+                    <div id="youtube-bar" hidden>
+                        <button id="youtube-prev" type="button" aria-label="Previous YouTube video">Prev</button>
+                        <button id="youtube-current" type="button" aria-haspopup="dialog" aria-controls="youtube-dialog">Queue</button>
+                        <button id="youtube-next" type="button" aria-label="Next YouTube video">Next</button>
                     </div>
                 </section>
 
@@ -258,19 +263,25 @@
 
     <dialog id="youtube-dialog" aria-labelledby="youtube-title" aria-describedby="youtube-help">
         <form method="dialog" class="panel-heading">
-            <h2 id="youtube-title">Import your YouTube upload</h2>
+            <h2 id="youtube-title">YouTube queue</h2>
             <button type="submit">Close</button>
         </form>
-        <p id="youtube-help">Use a video you uploaded. In YouTube Studio, select Content, then choose Download from the video’s menu. Return here to open the MP4.</p>
+        <p id="youtube-help">Only use recordings you have permission to download and remix. Videos are cached locally. The next video loads during playback.</p>
         <form id="youtube-form" autocomplete="off">
             <label class="field">
-                <span>YouTube link (optional)</span>
-                <input id="youtube-link" type="text" inputmode="url" autocapitalize="off" spellcheck="false" maxlength="2048" placeholder="Paste a video or Shorts link" autofocus>
+                <span>Video, playlist or channel</span>
+                <input id="youtube-link" type="text" inputmode="url" autocapitalize="off" spellcheck="false" maxlength="2048" placeholder="Paste a YouTube link" required autofocus>
             </label>
-            <button type="submit">Open Studio in browser</button>
-            <p id="youtube-status" role="status"></p>
+            <button id="youtube-play" type="submit">Load and play</button>
         </form>
-        <button id="youtube-pick" class="primary-btn" type="button">Choose local file</button>
+        <p id="youtube-status" role="status"></p>
+        <select id="youtube-list" aria-label="Play a queued video" size="6" hidden></select>
+        <div class="source-actions">
+            <button id="youtube-shuffle" type="button" disabled>Shuffle next</button>
+            <button id="youtube-cancel" type="button" disabled>Cancel loading</button>
+            <button id="youtube-clear" type="button">Clear cache</button>
+        </div>
+        <small>Up to 100 videos · 720p · 512 MiB each. Loop repeats the queue.</small>
     </dialog>
 
     <dialog id="copy-ascii-dialog" aria-labelledby="copy-ascii-title" aria-describedby="copy-ascii-help">

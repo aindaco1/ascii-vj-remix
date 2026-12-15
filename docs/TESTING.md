@@ -276,10 +276,16 @@ system-audio capture and Windows/Linux hardware remain separate manual checks.
 ### 1.4 playback, copy and 3D checks
 
 - `npm run smoke:static` includes `smoke:video-playback` and
-  `smoke:youtube-studio`. The fixtures simulate desktop IPC, including an
-  exhausted reader with pending frames and canceled file selection. They
-  need no YouTube account. Verify browser handoff and an owned export
-  separately on the installed desktop build.
+  `smoke:youtube`. The latter simulates desktop IPC, blocks external traffic
+  and plays local media to check one-ahead loading, natural ends, wrap,
+  shuffle, cancellation, errors, cache clearing and source changes.
+  `npm run test:media-source-policy` and `npm run test:rust` check identities,
+  inventory, cancellation and cache limits.
+- In the [optional package](CONTRIBUTORS.md#optional-youtube-dev-package),
+  separately check an authorized video, playlist and channel. Confirm the
+  current clip continues while the next loads. Disconnect after **Next ready**
+  and advance. Switch to Demo Image and clear the cache. Check a standard
+  build hides the control.
 - `npm run smoke:ascii-copy` checks real glyphs against controlled clipboard
   outcomes. `npm run smoke:touch` compares resting, active and recovered
   pixels on WebGL2, offscreen WebGPU and Canvas, plus mouse and keyboard input.

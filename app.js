@@ -2,7 +2,7 @@ import { canvasTouchGrid, projectCanvasCells } from './renderers/shared/touch-ca
 import { bindTouch, freezeTouch, touchEnabled } from './renderers/shared/touch.js';
 import { applyCanvasCoverage } from './renderers/shared/coverage.js';
 import { VideoIoController, LiveVideoSource, isTransportSource } from './renderers/desktop/video-io.js';
-import { bindYouTubeStudio } from './renderers/desktop/youtube-studio.js';
+import { bindYouTube } from './renderers/desktop/youtube.js';
 import { protectWtfVisibility } from './renderers/shared/wtf-visual-safety.js';
 import { inspectWtfTarget, sampleWtfSource } from './renderers/shared/wtf-visual-probe.js';
 import { renderSpatialCells } from './renderers/shared/spatial-canvas.js';
@@ -7034,7 +7034,7 @@ class RendererLabApp {
     }
 
     _tauriRawVideoFile(params) {
-        return nativeVideoFallbackSource(params, this.customTauriFile);
+        return nativeVideoFallbackSource(params, this.youtube?.owns(params.mediaUrl) ? this.youtube.file : this.customTauriFile);
     }
 
     _shouldUseTauriRawVideoSource(params) {
@@ -7181,6 +7181,7 @@ class RendererLabApp {
     }
 
     _activeSourceId() {
+        if (this.youtube?.owns(this.params.mediaUrl)) return 'youtube';
         if (isTransportSource(this.params)) return `video-io:${this.params.mediaType}`;
         if (isCameraParams(this.params)) return CAMERA_SOURCE_ID;
         const matched = findSourcePreset(this.params.mediaUrl, this.params.mediaType);
@@ -7411,7 +7412,7 @@ class RendererLabApp {
             this._paramChanged('backend', true);
         });
         els.addCustomFile.addEventListener('click', () => this._openCustomFilePicker());
-        bindYouTubeStudio(() => this._openCustomFilePicker());
+        this.youtube = bindYouTube(this);
         els.localMediaFile.addEventListener('change', () => this._selectLocalMediaFile());
         els.togglePlay.addEventListener('click', () => this.toggle());
         els.checkUpdate?.addEventListener('click', () => {
@@ -8195,7 +8196,12 @@ class RendererLabApp {
         return { ...this._wtfRenderParams(this.params), paletteCycleTransport: this.paletteCycleTransport, sceneTransport: this.sceneTransport };
     }
 
+    _mediaLoop(params) {
+        return params.loop && !(this.youtube?.multiple && this.youtube.owns(params.mediaUrl));
+    }
+
     _wtfRenderParams(params) {
+        if (params.loop && !this._mediaLoop(params)) params = { ...params, loop: false };
         return this.wtfActive ? protectWtfVisibility(params) : params;
     }
 
@@ -8606,6 +8612,7 @@ class RendererLabApp {
     }
 
     async _switchStaticSource(sourceParams, options = {}) {
+        if (!this.youtube?.owns(sourceParams.mediaUrl)) this.youtube?.leave({reset:true});
         this.sceneTransport.touch = null;
         if (!this.nativeOutputCapabilities?.nativeCameraPreviewBridge) {
             return this._switchStaticSourceNow(sourceParams, options);
@@ -8847,7 +8854,7 @@ class RendererLabApp {
 
         const mutedBefore = Boolean(this.params.muted);
         video.volume = this.params.volume;
-        video.loop = this.params.loop;
+        video.loop = this._mediaLoop(this.params);
         video.muted = this.params.muted;
 
         const playback = await playVideoWithMutedFallback(video, this.params);
@@ -8918,6 +8925,7 @@ class RendererLabApp {
     }
 
     stop() {
+        this.youtube?.leave({resume:true});
         this.sceneTransport.touch = null;
         setCycleTransportRate(this.paletteCycleTransport, 0);
         setCycleTransportRate(this.sceneTransport, 0);
@@ -9181,7 +9189,7 @@ button:hover{background:#202a35}
             mediaUrl: this.params.mediaUrl,
             mediaType: this.params.mediaType,
             sourceName: this.params.sourceName,
-            loop: this.params.loop,
+            loop: this._mediaLoop(this.params),
             muted: this.params.muted,
             volume: this.params.volume,
             cameraDeviceLabel: cameraMeta?.deviceLabel || '',
@@ -9241,6 +9249,7 @@ button:hover{background:#202a35}
     }
 
     _nativeOutputSourceId() {
+        if (this.youtube?.owns(this.params.mediaUrl)) return this.youtube.file.id;
         if (this.customTauriFile?.id && this.params.mediaUrl === this.customTauriFile.url) {
             return this.customTauriFile.id;
         }
@@ -10401,6 +10410,7 @@ button:hover{background:#202a35}
     }
 
     updateMeters() {
+        this.youtube?.tick();
         const renderParams = this.renderParams();
         this._syncTouchTrigger();
         this._syncCopyButton();

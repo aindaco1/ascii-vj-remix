@@ -14,14 +14,8 @@ Start with the [install guide](../README.md#install-guide) and
 - Built-in Demo Image, used as the default startup source.
 - Built-in H.264/MP4 Demo Video on macOS and Windows, with a matching VP8/WebM
   asset selected on clean Linux installations.
-- User-selected local image and video files. For a video you uploaded to YouTube,
-  select **Source → YouTube Studio**. Leave the field empty for Studio home
-  or paste a YouTube video, Shorts or Studio link. **Open Studio in browser**
-  opens the site in your default browser. Sign in there if needed. In
-  **Content**, open your video's menu and choose **Download**. Return to
-  Remix and select **Choose local file** to load that MP4. See Google's
-  [export instructions and availability limits](https://support.google.com/youtube/answer/56100?hl=en).
-  Public YouTube links and playlists cannot play directly in Remix.
+- User-selected local image and video files.
+- [YouTube queue](#youtube-queue) in the optional Apple silicon Dev build.
 - MKV selection support in the desktop file picker. If the platform webview
   cannot decode the built-in demo or a selected video, the desktop app retries
   it through the bundled FFmpeg path. Target FPS controls rendering speed.
@@ -32,6 +26,31 @@ Start with the [install guide](../README.md#install-guide) and
 - Camera mixer layouts: grid, split row, stack, and picture-in-picture.
 - Camera controls appear directly under the Source panel while Camera is active.
 - Static media and camera frames stay local unless you explicitly enable a video sharing output.
+
+### YouTube queue
+
+Open **Source → YouTube**, paste a link and choose **Load and play**.
+Use only recordings you have permission to download and remix. Check
+[YouTube's terms](https://www.youtube.com/static?template=terms) for restrictions
+on automated access and downloads. The optional Dev app includes all helpers.
+
+- A video, Short or youtu.be link loads one recording. A playlist link or
+  watch link with `list=` loads the playlist. For a channel, use its
+  `/@handle` or `/channel/UC…` link. Remix reads up to 100 entries from
+  the playlist or the channel's Videos tab.
+- The first recording downloads before playback starts. Remix selects MP4
+  up to 720p and accepts clips up to 512 MiB. While it plays, the next
+  clip downloads. **Next ready** means you can switch without waiting for
+  that download. Large files and slow networks can leave a gap.
+- Use **Prev** and **Next**, or click the position between them to choose
+  a clip. **Shuffle next** rearranges upcoming clips. **Loop** repeats a
+  single video or wraps the whole queue. Preset playlists work independently.
+- **Cancel loading** stops pending work. If a clip is unavailable, choose
+  another row. Live streams, sign-in and private videos are unsupported.
+  YouTube may also limit access to public videos.
+- The queue lasts for this session. Remix keeps up to eight completed
+  recordings totaling up to 1 GiB on this Mac. **Clear cache** keeps the
+  current clip. Switch to a different source first to clear everything.
 
 ### Native Video Sharing
 
@@ -531,9 +550,9 @@ ASCII VJ Remix is designed to be local-first.
 - The packaged app does not download renderer assets, fonts, codecs, models, or
   media providers at runtime.
 - The standard desktop app uses the internet for the updater and reviewed
-  production crash reports. Only **Open Studio in browser** sends you to
-  YouTube Studio. Remix passes the Studio address and optional video ID to
-  your browser. Account access and downloads stay in the browser.
+  production crash reports. In the optional Dev build, loading a YouTube
+  link sends the requested IDs and normal connection information to YouTube
+  and its media servers. The helper uses no browser cookies or account.
 - **Copy as ASCII text** writes a single plain-text frame to your system
   clipboard. The app never reads your clipboard.
 - Crash reports exclude local media diagnostics and arbitrary logs. Renderer
