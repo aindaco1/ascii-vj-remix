@@ -41,7 +41,7 @@ export function verifyAppImageRuntime({ image, offset, runtime, evidence, source
       !Number.isSafeInteger(offset) || offset !== runtime.length || offset >= image.length) {
     throw new Error("AppImage runtime does not match its corresponding source build");
   }
-  // appimagetool 8c8c91f writes only its format checksum into this 16-byte
+  // The pinned appimagetool writes only its format checksum into this 16-byte
   // section. Preserve byte-for-byte checking of all executable code and other
   // metadata; the complete installer is separately hashed and updater-signed.
   const digest = digestSection(runtime), packaged = Buffer.from(image.subarray(0, offset));

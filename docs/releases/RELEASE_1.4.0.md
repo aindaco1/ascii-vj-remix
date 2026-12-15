@@ -37,10 +37,18 @@ stop. A separate 24-second fixture passed, averaging 58.3 incoming frames
 and 60.0 presentations per second while Pop Out was measured.
 
 The optimized Mac preset sweep showed visible output on all 96 presets
-(68 WebGPU and 28 Canvas). These are single-machine observations.
+(68 WebGPU and 28 Canvas). On an M1 Max with 640 columns, the preview
+averaged 38.6 FPS with 3D off and 39.0 FPS with Ripple. Pop Out presented
+at 60.1 and 60.0 FPS respectively. Blast with rotating tiles at 280
+columns also passed all seven transitions. These are single-machine observations.
 The WebGPU browser tests use an offscreen target. Local development builds
 use the Dev identifier. Check the [test matrix](../TESTING.md#14-playback-copy-and-3d-checks)
 for reproduction steps.
+
+The initial Linux packaging check rejected a changed tool checksum. The
+[packaging pin](../../third_party/appimage-runtime/README.md) now matches
+the upstream December 1 build. The source-built runtime, launcher and
+byte comparison rules are unchanged.
 
 ## Before publishing
 
