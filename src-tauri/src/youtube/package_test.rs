@@ -81,7 +81,7 @@ fn packaged_youtube_offline() {
         "x64"
     };
     for (file, prefix) in [
-        ("CPython.tar.gz", "Python "),
+        ("CPython.tar.xz", "Python "),
         ("OpenSSL.tar.gz", "OpenSSL "),
     ] {
         let url = pins[runtime][file][0].as_str().unwrap();
@@ -90,7 +90,10 @@ fn packaged_youtube_offline() {
             .next()
             .unwrap()
             .trim_start_matches("openssl-")
-            .trim_start_matches('v');
+            .trim_start_matches("Python-")
+            .split(".tar.")
+            .next()
+            .unwrap();
         assert!(
             log.contains(&format!("{prefix}{version}")),
             "Mismatched {file}: {log}"

@@ -1,0 +1,15 @@
+Upstream build image path	SHA-256 of bundled library	Source archive
+/usr/lib64/libbz2.so.1	a273e5044bbdaedf9c361c080e5d0005bba17465036f4418546abb30e93cb444	bzip2-1.0.6-13.el7.src.rpm
+/opt/_internal/openssl-3.5/lib/libcrypto.so.3	e1cb179e5f4d804b595ef06200c08b0c02daac993fe4af12e13991d44fd302df	OpenSSL.tar.gz
+/usr/lib64/libffi.so.6	af4ed7088fc6c9dd07628ba47534746412c051a4864189fb9308be5b8c1b2308	libffi-3.0.13-19.el7.src.rpm
+/usr/lib64/libgcc_s.so.1	8f148d8b7ed050f93064fafca6df434706844cf8346d5feed8ecce8c67f39c68	gcc-4.8.5-44.el7.src.rpm
+/usr/lib64/liblzma.so.5	004595caeadc46cef395bcd75452e6208926f91622ab6537bc5aa14cee9dd890	xz-5.2.2-2.el7_9.src.rpm
+/opt/_internal/mpdecimal-4/lib/libmpdec.so.4	13b3e26faf9341633627901f93e810d1a2c4c0f1d8b6a4ba6f6e90393c0e7a69	mpdecimal-4.0.1.tar.gz
+/opt/shared-cpython-3.14/lib/libpython3.14.so.1.0	c67f7c9d7b48fa15629c8df64f77c37ba2e2f5e8d94a3ee6ec707a484fbaff5c	CPython.tar.xz
+/usr/lib64/libreadline.so.6	2c5f7b8d6d8a257f08a05f931d6f2c0806dacb368755083f203149ea45222140	readline-6.2-11.el7.src.rpm
+/opt/_internal/sqlite3/lib/libsqlite3.so	f117110893dbb7aa64add2fe18aacb6bbe82e70e650aeac72abecdbe094623b0	sqlite-autoconf-3550000.tar.gz
+/opt/_internal/openssl-3.5/lib/libssl.so.3	11d355a482ec9d5f03dc45e45537c10766cd9ab5a986039307d72df242a9bb99	OpenSSL.tar.gz
+/usr/lib64/libtinfo.so.5	10270e321971666a3b27de37b591122ea1182fcf9e0aad250f82d5c8c399c346	ncurses-5.9-14.20130511.el7_4.src.rpm
+/usr/lib64/libuuid.so.1	f64cda11e1ee1edff303fb180a894f30de1944991a60d7234f88ae6918c062eb	util-linux-2.23.2-65.el7_9.1.src.rpm
+/usr/lib64/libz.so.1	4e3ca1c7bba1a94c25710fd51a3c4f219f459768cc948dcada941ad1431c0fbb	zlib-1.2.7-21.el7_9.src.rpm
+/opt/_internal/zstd-1/lib/libzstd.so.1	0343fa37fa1724291d0915b44fd9eeca46d1183aaa490c51977456accec0a9ce	zstd-1.6.0.tar.gz

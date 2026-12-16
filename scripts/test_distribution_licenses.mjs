@@ -200,10 +200,22 @@ test("offline helper notices and platform-specific source pins are complete", as
     const apple = new Map(await sourceInputs("darwin"));
     const linux = new Map(await sourceInputs("linux"));
     const windows = new Map(await sourceInputs("win32"));
-    for (const component of ["CPython.tar.gz", "OpenSSL.tar.gz"]) {
+    for (const component of ["CPython.tar.xz", "OpenSSL.tar.gz"]) {
       assert.notEqual(apple.get(component)[1], linux.get(component)[1]);
       assert.deepEqual(windows.get(component), linux.get(component));
     }
+    const inventory = await readFile("third_party/youtube/linux-runtime.tsv", "utf8");
+    const entries = inventory.trim().split("\n").slice(1);
+    assert.equal(entries.length, 14);
+    for (const entry of entries) {
+      const [imagePath, hash, source] = entry.split("\t");
+      assert(imagePath.startsWith("/"));
+      assert.match(hash, /^[0-9a-f]{64}$/);
+      assert(linux.has(source), "Missing Linux source for " + imagePath);
+    }
+    assert(apple.has("sqlite-autoconf-3530400.tar.gz"));
+    assert(windows.has("python-deps-sqlite-3.50.4.0.tar.gz"));
+    assert(!apple.has("manylinux-shared.tar.gz") && !windows.has("manylinux-shared.tar.gz"));
   } finally {
     await rm(out, {recursive:true, force:true});
   }

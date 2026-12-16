@@ -42,7 +42,11 @@
     "Deno-V8-LICENSE.txt": "6ab33af8774a0f396ee3aeeb761e3229057682d6f9fa7f572e390c2cb3a6e509",
     "yt-dlp-EJS-LICENSE.txt": "b5065838cbac452dfc855ba6e6e031481ad2c68406f70d21ead9321374653e6c",
     "yt-dlp-Windows-build-LICENSE.txt": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c",
-    "curl-Notices.txt.gz": "58602d123ac1f294b08214941469df6fbe3d62eb5e9c16539a80b9d2f08f8fcf"
+    "curl-Notices.txt.gz": "58602d123ac1f294b08214941469df6fbe3d62eb5e9c16539a80b9d2f08f8fcf",
+    "yt-dlp-manylinux-LICENSE.txt": "ccfa95da478e5e0a9f9a09a29974ccac13997d864699eee22175db1eace1a73d",
+    "Deno-ICU77-LICENSE.txt": "451167c55c0fa447cc2d5632714f5e3c567fe4f1e1badefab2c1333852198aca",
+    "Deno-V8-ICU78-LICENSE.txt": "e55522d81edc687a341a4411e0776e54ca654e90147f354a90458aaced4116af",
+    "yt-dlp-cryptography-LICENSE.txt": "e86ff348f859e71b7b8cc6802e202224ed2176265c605dac2c8a857dbcad18c9"
   },
   "sources": {
     "yt-dlp.tar.gz": [
@@ -68,23 +72,23 @@
   },
   "pythonSourceSha256": "ce329252d321a333f5ce1bb8681db9b194273ac22da935b0539181f6a19b557b",
   "apple": {
-    "CPython.tar.gz": [
-      "https://codeload.github.com/python/cpython/tar.gz/refs/tags/v3.15.2",
-      "4e35a9145e728fa51c4950d3fe490c419dc1587c7ea21757a50cb5f393762893"
+    "CPython.tar.xz": [
+      "https://www.python.org/ftp/python/3.15.2/Python-3.15.2.tar.xz",
+      "8b5536d280142ecf6cdfe15d12a21ba1c65e300bbf7b28a8d0cdb849575797de"
     ],
     "OpenSSL.tar.gz": [
-      "https://codeload.github.com/openssl/openssl/tar.gz/refs/tags/openssl-3.5.9",
-      "796831ec533bf41998eaaee9d632d921b8a69f57394fa4086ff01a941113d26d"
+      "https://github.com/openssl/openssl/releases/download/openssl-3.5.9/openssl-3.5.9.tar.gz",
+      "603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a"
     ]
   },
   "x64": {
-    "CPython.tar.gz": [
-      "https://codeload.github.com/python/cpython/tar.gz/refs/tags/v3.14.11",
-      "eb3fd01000754d0468d880da444fab45d4352af0ccca00a7d65150600d46fff3"
+    "CPython.tar.xz": [
+      "https://www.python.org/ftp/python/3.14.11/Python-3.14.11.tar.xz",
+      "700b6544c39dab58dcde2d9358e77a3408995aa1bf9fa6eb51105432fe4e6335"
     ],
     "OpenSSL.tar.gz": [
-      "https://codeload.github.com/openssl/openssl/tar.gz/refs/tags/openssl-3.5.10",
-      "e828336126e9435ae3a2e066efc0b1c9126a3bfe253454d34d2571d998cac8c1"
+      "https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz",
+      "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03"
     ]
   },
   "curl": {
@@ -128,5 +132,105 @@
       "https://github.com/curl/curl/archive/curl-8_23_0.tar.gz",
       "d0605d5883124ef5ae64c6d2b307e1417c482b362583b57491fdf37d9a99a792"
     ]
+  },
+  "native": {
+    "linux": {
+      "bzip2-1.0.6-13.el7.src.rpm": [
+        "https://vault.centos.org/7.9.2009/os/Source/SPackages/bzip2-1.0.6-13.el7.src.rpm",
+        "132b1a84977f5491075073413c42be1d08e20296849efe203b7482c18f9c96b7"
+      ],
+      "libffi-3.0.13-19.el7.src.rpm": [
+        "https://vault.centos.org/7.9.2009/os/Source/SPackages/libffi-3.0.13-19.el7.src.rpm",
+        "32e2d46c0e249b6c370600effe8ccc576b4cd0dbccf5e58206fd05182756f8a8"
+      ],
+      "gcc-4.8.5-44.el7.src.rpm": [
+        "https://vault.centos.org/7.9.2009/os/Source/SPackages/gcc-4.8.5-44.el7.src.rpm",
+        "642c4085f6af9565e39583e54a9d7a5d9e6b93dd8c8e9474aec8a892d6c7aa36"
+      ],
+      "xz-5.2.2-2.el7_9.src.rpm": [
+        "https://vault.centos.org/7.9.2009/updates/Source/SPackages/xz-5.2.2-2.el7_9.src.rpm",
+        "0d2e8869dac71d85de14a678e54c2a4bb4e7bd8a059b18d09523a2dabd81207f"
+      ],
+      "readline-6.2-11.el7.src.rpm": [
+        "https://vault.centos.org/7.9.2009/os/Source/SPackages/readline-6.2-11.el7.src.rpm",
+        "9678eb2f67b1784e5fba3ed0d59cba3ce6f3a3936936dfae956f7aed44b4cbf0"
+      ],
+      "ncurses-5.9-14.20130511.el7_4.src.rpm": [
+        "https://vault.centos.org/7.9.2009/os/Source/SPackages/ncurses-5.9-14.20130511.el7_4.src.rpm",
+        "7250cb2d8e0dbaf1ec64be098662858486948eb53c3e924b9de873e40857b236"
+      ],
+      "util-linux-2.23.2-65.el7_9.1.src.rpm": [
+        "https://vault.centos.org/7.9.2009/updates/Source/SPackages/util-linux-2.23.2-65.el7_9.1.src.rpm",
+        "aa85c8f6443d8843a3b5c3ed23f38e42f5bc5d4818e650aad5ba1048a7e413b2"
+      ],
+      "zlib-1.2.7-21.el7_9.src.rpm": [
+        "https://vault.centos.org/7.9.2009/updates/Source/SPackages/zlib-1.2.7-21.el7_9.src.rpm",
+        "706518173d35e91b24ac5eee986d074ba9e200c67f26a9028c2e4c1c9713c13c"
+      ],
+      "mpdecimal-4.0.1.tar.gz": [
+        "https://www.bytereef.org/software/mpdecimal/releases/mpdecimal-4.0.1.tar.gz",
+        "96d33abb4bb0070c7be0fed4246cd38416188325f820468214471938545b1ac8"
+      ],
+      "sqlite-src-3550000.zip": [
+        "https://www.sqlite.org/2026/sqlite-src-3550000.zip",
+        "253298b330bb5c78035db3334610b7aad3f03f92f6079a667ab22d58e3c91a8f"
+      ],
+      "zstd-1.6.0.tar.gz": [
+        "https://github.com/facebook/zstd/releases/download/v1.6.0/zstd-1.6.0.tar.gz",
+        "2ba599ae2a257976278e7e71e998433a387bfd18aa7b78678229fd5d84f5e9b8"
+      ],
+      "manylinux-shared.tar.gz": [
+        "https://codeload.github.com/yt-dlp/manylinux-shared/tar.gz/0a0fdf6d88ea5e1a58e93990af9b7ab9f1ec4962",
+        "43e60cf9c76f21d67353cf02fd3845ff70e30bbdc419b57506feed2c9e711422"
+      ],
+      "sqlite-autoconf-3550000.tar.gz": [
+        "https://www.sqlite.org/2026/sqlite-autoconf-3550000.tar.gz",
+        "1d9c4569215c99f8e8e1c4a8aa405a89105de45bb1ce010a6bfba9dfa74049e8"
+      ]
+    },
+    "win32": {
+      "python-deps-sqlite-3.50.4.0.tar.gz": [
+        "https://codeload.github.com/python/cpython-source-deps/tar.gz/refs/tags/sqlite-3.50.4.0",
+        "fb5ab81f27612b0a7b4861ba655906c76dc85ee969e7a4905d2075aff931e8d0"
+      ],
+      "python-deps-libffi-3.4.4.tar.gz": [
+        "https://codeload.github.com/python/cpython-source-deps/tar.gz/refs/tags/libffi-3.4.4",
+        "9d802681adfea27d84cae0487a785fb9caa925bdad44c401b364c59ab2b8edda"
+      ],
+      "python-deps-xz-5.2.5.tar.gz": [
+        "https://codeload.github.com/python/cpython-source-deps/tar.gz/refs/tags/xz-5.2.5",
+        "a15c168e39e87d750c3dc766edc7f19bdda57dacf01e509678467eace91ad282"
+      ],
+      "python-deps-bzip2-1.0.8.tar.gz": [
+        "https://codeload.github.com/python/cpython-source-deps/tar.gz/refs/tags/bzip2-1.0.8",
+        "ab8d1b0cc087c20d4c32c0e4fcf7d0c733a95da12cedc6d63b3f0a9af07427e2"
+      ],
+      "python-deps-openssl-3.5.10.tar.gz": [
+        "https://codeload.github.com/python/cpython-source-deps/tar.gz/refs/tags/openssl-3.5.10",
+        "e73e3bc2b979da1799ec008945d6b054bbba8540a0998d5ca231b495b66edb00"
+      ],
+      "python-deps-zlib-ng-2.2.5.tar.gz": [
+        "https://codeload.github.com/python/cpython-source-deps/tar.gz/refs/tags/zlib-ng-2.2.5",
+        "a9734c94080792af0b50d9c51c2cc8845c2f8ecfa4db87f6462a9b260af67f96"
+      ],
+      "python-deps-zstd-1.6.0.tar.gz": [
+        "https://codeload.github.com/python/cpython-source-deps/tar.gz/refs/tags/zstd-1.6.0",
+        "eb34eed79af88b8dd7c07481d55192520b9545f865416c31c828b96b01d335d3"
+      ]
+    },
+    "darwin": {
+      "sqlite-autoconf-3530400.tar.gz": [
+        "https://www.sqlite.org/2026/sqlite-autoconf-3530400.tar.gz",
+        "0e9483900e92cd5de8fd48d16bf9200145a61f7fd5be542a5ac81d8a9516eb9c"
+      ],
+      "xz-5.2.3.tar.gz": [
+        "https://downloads.sourceforge.net/project/lzmautils/xz-5.2.3.tar.gz",
+        "71928b357d0a09a12a4b4c5fafca8c31c19b0e7d3b8ebb19622e96f26dbf28cb"
+      ],
+      "mpdecimal-4.0.1.tar.gz": [
+        "https://www.bytereef.org/software/mpdecimal/releases/mpdecimal-4.0.1.tar.gz",
+        "96d33abb4bb0070c7be0fed4246cd38416188325f820468214471938545b1ac8"
+      ]
+    }
   }
 }

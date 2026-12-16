@@ -70,6 +70,7 @@ export async function sourceInputs(platform = process.platform) {
     ...Object.entries(inputs.sources),
     ...Object.entries(inputs.curl),
     ...Object.entries(runtime),
+    ...Object.entries(inputs.native[platform]),
     ...python.map(p => [basename(p[0]), p])
   ];
 }
