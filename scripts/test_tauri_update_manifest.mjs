@@ -23,6 +23,10 @@ await mkdir(path.join(bundleRoot, 'macos'), { recursive: true });
 await writeFile(path.join(bundleRoot, 'macos', 'ASCII VJ Remix.app.tar.gz'), 'artifact');
 await writeFile(path.join(bundleRoot, 'macos', 'ASCII VJ Remix.app.tar.gz.sig'), 'signed-base64');
 await writeFile(path.join(bundleRoot, 'macos', 'ASCII VJ Remix.dmg'), 'dmg');
+const python = path.join(bundleRoot, 'macos', 'ASCII VJ Remix.app', 'Contents', 'Resources', 'resources', 'youtube', '_internal');
+await mkdir(python, { recursive: true });
+await writeFile(path.join(python, 'base_library.zip'), 'private to the app');
+await writeFile(path.join(python, 'nested.zip.sig'), 'not an updater signature');
 
 assert.equal(normalizeSignature(' abc '), 'abc');
 assert.equal(normalizeSignature('{"signature":"xyz"}'), 'xyz');

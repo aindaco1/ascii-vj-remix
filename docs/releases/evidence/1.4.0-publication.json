@@ -1,0 +1,283 @@
+{
+  "version": "1.4.0",
+  "publishedAt": "2026-12-16T07:06:19Z",
+  "tagCommit": "cb116a5475fd04cbdb68694d0b9def801ad04d9c",
+  "releaseUrl": "https://github.com/aindaco1/ascii-vj-remix/releases/tag/v1.4.0",
+  "releaseWorkflow": "https://github.com/aindaco1/ascii-vj-remix/actions/runs/49733710505",
+  "releaseJobs": [
+    {
+      "name": "Build linux-x86_64 FFmpeg runtime",
+      "conclusion": "success",
+      "url": "https://github.com/aindaco1/ascii-vj-remix/actions/runs/49733710505/job/153218961728"
+    },
+    {
+      "name": "Build linux-x86_64 app binary",
+      "conclusion": "success",
+      "url": "https://github.com/aindaco1/ascii-vj-remix/actions/runs/49733710505/job/153218973510"
+    },
+    {
+      "name": "Build macos-aarch64 FFmpeg runtime",
+      "conclusion": "success",
+      "url": "https://github.com/aindaco1/ascii-vj-remix/actions/runs/49733710505/job/153218944716"
+    },
+    {
+      "name": "Build macos-aarch64 app binary",
+      "conclusion": "success",
+      "url": "https://github.com/aindaco1/ascii-vj-remix/actions/runs/49733710505/job/153218977527"
+    },
+    {
+      "name": "Build windows-x86_64 FFmpeg runtime",
+      "conclusion": "success",
+      "url": "https://github.com/aindaco1/ascii-vj-remix/actions/runs/49733710505/job/153218901332"
+    },
+    {
+      "name": "Build windows-x86_64 app binary",
+      "conclusion": "success",
+      "url": "https://github.com/aindaco1/ascii-vj-remix/actions/runs/49733710505/job/153218971012"
+    },
+    {
+      "name": "Bundle linux-x86_64",
+      "conclusion": "success",
+      "url": "https://github.com/aindaco1/ascii-vj-remix/actions/runs/49733710505/job/153218901144"
+    },
+    {
+      "name": "Bundle macos-aarch64",
+      "conclusion": "success",
+      "url": "https://github.com/aindaco1/ascii-vj-remix/actions/runs/49733710505/job/153218902233"
+    },
+    {
+      "name": "Bundle windows-x86_64",
+      "conclusion": "success",
+      "url": "https://github.com/aindaco1/ascii-vj-remix/actions/runs/49733710505/job/153218903129"
+    },
+    {
+      "name": "Publish GitHub Release",
+      "conclusion": "success",
+      "url": "https://github.com/aindaco1/ascii-vj-remix/actions/runs/49733710505/job/153227444997"
+    },
+    {
+      "name": "Require exact Desktop CI success",
+      "conclusion": "success",
+      "url": "https://github.com/aindaco1/ascii-vj-remix/actions/runs/49733710505/job/153218971540"
+    },
+    {
+      "name": "Resolve immutable release context",
+      "conclusion": "success",
+      "url": "https://github.com/aindaco1/ascii-vj-remix/actions/runs/49733710505/job/153218902145"
+    },
+    {
+      "name": "macos-26 install and updater smoke",
+      "conclusion": "success",
+      "url": "https://github.com/aindaco1/ascii-vj-remix/actions/runs/49733710505/job/153228356356"
+    },
+    {
+      "name": "ubuntu-24.04 install and updater smoke",
+      "conclusion": "success",
+      "url": "https://github.com/aindaco1/ascii-vj-remix/actions/runs/49733710505/job/153228356596"
+    },
+    {
+      "name": "windows-latest install and updater smoke",
+      "conclusion": "success",
+      "url": "https://github.com/aindaco1/ascii-vj-remix/actions/runs/49733710505/job/153228356382"
+    }
+  ],
+  "publicInstallerChecks": {
+    "macos-26 install and updater smoke": "macOS updater identity hop passed: 1.3.4 -> 1.4.0",
+    "windows-latest install and updater smoke": "Windows updater hop smoke passed: 1.3.4 -> 1.4.0",
+    "ubuntu-24.04 install and updater smoke": "Linux updater hop smoke passed: 1.3.4 -> 1.4.0"
+  },
+  "publicAssets": [
+    {
+      "name": "ascii-vj-remix-1.4.0-linux-x86_64-native-sources.tar.gz",
+      "bytes": 564600674,
+      "sha256": "113b6bec0d4f07436c5ea5e59c145da1313ae775af21648c517ecfefab104184"
+    },
+    {
+      "name": "ascii-vj-remix-1.4.0-linux-x86_64-native-sources.tar.gz.json",
+      "bytes": 204,
+      "sha256": "c5c35ec490d8a993cae92ae10754ed45117c4d26edcfa45f643258dd8bf41410"
+    },
+    {
+      "name": "ascii-vj-remix-1.4.0-linux-x86_64-sources.tar.gz",
+      "bytes": 483637963,
+      "sha256": "77d45b4b628e3755365ce76dd1135a7e8185f5fd7fe9fc5c77c17a5e863ee73e"
+    },
+    {
+      "name": "ascii-vj-remix-1.4.0-linux-x86_64-sources.tar.gz.json",
+      "bytes": 219,
+      "sha256": "95e29812152a9c51d0e7f796332630fc229bf08be3657f4cfdce6a82ee15bc09"
+    },
+    {
+      "name": "ascii-vj-remix-1.4.0-macos-aarch64-sources.tar.gz",
+      "bytes": 306789944,
+      "sha256": "f59e14c6f6ac58e3d0b5ec38882a29ab78f260d035f0b72245e3cabcf8a03b3b"
+    },
+    {
+      "name": "ascii-vj-remix-1.4.0-macos-aarch64-sources.tar.gz.json",
+      "bytes": 221,
+      "sha256": "e45c3a8dba336ba73dcaae8f1075af858e782675ab5318a7f169d872a1a5dba7"
+    },
+    {
+      "name": "ascii-vj-remix-1.4.0-windows-x86_64-sources.tar.gz",
+      "bytes": 398322451,
+      "sha256": "b7ac0125df6f612b796b0930c0b6d88ab5815b09be24ca1fa6212d60e25e80e9"
+    },
+    {
+      "name": "ascii-vj-remix-1.4.0-windows-x86_64-sources.tar.gz.json",
+      "bytes": 223,
+      "sha256": "fea486bfc3c1d3566ec389f29a248575ad3a37198501e60920fce83cc4f5a205"
+    },
+    {
+      "name": "ASCII.VJ.Remix-1.4.0-1.x86_64.rpm",
+      "bytes": 162189898,
+      "sha256": "e37380b85bc62a3c436d9bcd648aee1cf824056f7664f123d760c1312edfa817"
+    },
+    {
+      "name": "ASCII.VJ.Remix-1.4.0-1.x86_64.rpm.sig",
+      "bytes": 424,
+      "sha256": "6dff1f0efb328b301ea7937754e96c37dcacab86d1db2cdbffff28093638f99f"
+    },
+    {
+      "name": "ASCII.VJ.Remix.app.tar.gz",
+      "bytes": 157873112,
+      "sha256": "f65901d13c8e7a21722e0cfa339e127f18e3914862e8e2637d8149af96bae47c"
+    },
+    {
+      "name": "ASCII.VJ.Remix.app.tar.gz.sig",
+      "bytes": 416,
+      "sha256": "add9eb5cc55f8300f8340cdacaa46c276161e4219f1287355661ff6dee5c739a"
+    },
+    {
+      "name": "ASCII.VJ.Remix_1.4.0_aarch64.dmg",
+      "bytes": 155588359,
+      "sha256": "a67728823ac7ad6e90cd339773b8932e5e7659ed240e6b55c59dd76115317a4a"
+    },
+    {
+      "name": "ASCII.VJ.Remix_1.4.0_amd64.AppImage",
+      "bytes": 228837880,
+      "sha256": "2602aec823e6c9375f36ff336b9af5e164cf7d1dc94616b2c71cd71c2f9d7764"
+    },
+    {
+      "name": "ASCII.VJ.Remix_1.4.0_amd64.AppImage.sig",
+      "bytes": 428,
+      "sha256": "54af97c02b1e7d8f577318e82cf57b5a7d28b791476d51ea432dba20871b30fd"
+    },
+    {
+      "name": "ASCII.VJ.Remix_1.4.0_amd64.deb",
+      "bytes": 162151306,
+      "sha256": "a8d222c11860f4ae4efdb9e3f7e47c581c4f74d0937815d326800b639f2330eb"
+    },
+    {
+      "name": "ASCII.VJ.Remix_1.4.0_amd64.deb.sig",
+      "bytes": 420,
+      "sha256": "52a107dabdb6224f102ebbec4da940e53e9def71ca5b8901b8f7dfe01e9bcedc"
+    },
+    {
+      "name": "ASCII.VJ.Remix_1.4.0_x64-setup.exe",
+      "bytes": 401207061,
+      "sha256": "cdb9fa1302cbfc53cb832824b5522cb62f712a069cb3acf291823a1f8851b3d6"
+    },
+    {
+      "name": "ASCII.VJ.Remix_1.4.0_x64-setup.exe.sig",
+      "bytes": 428,
+      "sha256": "a21f5d7c2aa72da406b188fba764bf4f849dbb86308818e408afd1c490f88ea6"
+    },
+    {
+      "name": "ASCII.VJ.Remix_1.4.0_x64_en-US.msi",
+      "bytes": 428098959,
+      "sha256": "fd12d8e1941d813977146863e4da10aa6fea0d4c0dc71b7407a4aed3ad2723e0"
+    },
+    {
+      "name": "ASCII.VJ.Remix_1.4.0_x64_en-US.msi.sig",
+      "bytes": 428,
+      "sha256": "41bf83181f39f9b5761fb880541c5b6ab7bf5d6d25018aaa0eb3ee107d08b025"
+    },
+    {
+      "name": "latest.json",
+      "bytes": 5488,
+      "sha256": "fc143fb597bd5101b37f62a21b1b7a28ae333bf28d602b081c628b99207539c7"
+    }
+  ],
+  "publicSourceVerification": [
+    {
+      "name": "ascii-vj-remix-1.4.0-linux-x86_64-native-sources.tar.gz",
+      "files": 432
+    },
+    {
+      "name": "ascii-vj-remix-1.4.0-linux-x86_64-sources.tar.gz",
+      "files": 21717
+    },
+    {
+      "name": "ascii-vj-remix-1.4.0-macos-aarch64-sources.tar.gz",
+      "files": 18330
+    },
+    {
+      "name": "ascii-vj-remix-1.4.0-windows-x86_64-sources.tar.gz",
+      "files": 18622
+    }
+  ],
+  "publicFeed": {
+    "platforms": [
+      "darwin-aarch64",
+      "darwin-aarch64-app",
+      "linux-x86_64",
+      "linux-x86_64-appimage",
+      "linux-x86_64-deb",
+      "linux-x86_64-rpm",
+      "windows-x86_64",
+      "windows-x86_64-msi",
+      "windows-x86_64-nsis"
+    ],
+    "signedPackages": 6
+  },
+  "localMac": {
+    "from": "1.3.4",
+    "to": "1.4.0",
+    "forced": false,
+    "downloadedBytes": 157873112,
+    "elapsedMs": 4919,
+    "gatekeeper": "accepted",
+    "dmg": "Staple, signature, layout and designated requirement verified",
+    "installedOfflineMedia": "passed",
+    "popOutMs": {
+      "afterDisplayWake": [
+        2861,
+        80
+      ],
+      "repeat": [
+        162,
+        86
+      ]
+    }
+  },
+  "hostedWindowsPopOut": [
+    {
+      "build": "Before",
+      "package": "MSI",
+      "openMs": 8574,
+      "reopenMs": 2918,
+      "workflow": "https://github.com/aindaco1/ascii-vj-remix/actions/runs/49699373928"
+    },
+    {
+      "build": "Before",
+      "package": "NSIS",
+      "openMs": 9443,
+      "reopenMs": 3054,
+      "workflow": "https://github.com/aindaco1/ascii-vj-remix/actions/runs/49699373928"
+    },
+    {
+      "build": "Release PR",
+      "package": "MSI",
+      "openMs": 1063,
+      "reopenMs": 331,
+      "workflow": "https://github.com/aindaco1/ascii-vj-remix/actions/runs/49721160551"
+    },
+    {
+      "build": "Release PR",
+      "package": "NSIS",
+      "openMs": 744,
+      "reopenMs": 380,
+      "workflow": "https://github.com/aindaco1/ascii-vj-remix/actions/runs/49721160551"
+    }
+  ]
+}
