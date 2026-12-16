@@ -72,7 +72,7 @@ The browser-only development path does not use native transports. See
 
 On Apple silicon, Windows x64 or Linux x64, stage video I/O and FFmpeg
 as for a normal desktop build. Run `npm run licenses:sources` followed by
-`npm run bundle:youtube:dev`. The [packager](../scripts/bundle_youtube_dev.mjs)
+`npm run bundle:youtube:dev`. The [packager](../scripts/bundle_youtube.mjs)
 checks pinned inputs, builds the isolated Dev identity and runs a local
 playlist and sound test against each extracted payload. The Windows build
 uses the WebView2 offline installer. Linux requires the usual AppImage
@@ -86,6 +86,25 @@ helpers are under `resources/youtube` on Mac and Windows. Linux uses
 rewrite them. All three put notices in `resources/licenses`. Quit other Dev instances first because they
 share preferences and cache. Ordinary builds omit the queue helpers.
 See the [publication hold](releases/RELEASE_1.4.0.md#publication-hold).
+
+The held release workflow sets `ASCILINE_YOUTUBE_RELEASE=1` for both the
+Rust build and packaging. Production Linux helpers have a separate path,
+`usr/libexec/ascii-vj-remix/youtube`. The Mac build signs the Python
+framework and nested binaries before Tauri copies them into the app.
+Windows and Linux run installer checks on disposable runners with the
+production identifier and no updater feed or release secrets. The Mac
+runner uses the Dev identifier and ad hoc signatures.
+
+To refresh the offline notices, run the following after staging sources.
+
+```sh
+python3 scripts/collect_deno_notices.py "$DENO_SOURCE/Cargo.lock" "$CRATE_CACHE" third_party/youtube/Deno-Dependencies.txt.gz
+python3 scripts/collect_curl_notices.py
+```
+
+Review upstream notices and update their SHA-256 values in
+`third_party/youtube/inputs.json`. The [component inventory](../third_party/youtube/NOTICE.md)
+lists remaining checks.
 
 ### Local development
 

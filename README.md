@@ -10,7 +10,7 @@ the look live while the media keeps running.
 
 The [1.4.0 candidate](docs/releases/RELEASE_1.4.0.md) adds
 [interactive 3D cells](docs/USER_GUIDE.md#interactive-3d-cells), Copy as ASCII
-text and smoother clip endings. The [YouTube Dev packages](docs/USER_GUIDE.md#youtube-queue)
+text and smoother clip endings. The [YouTube candidate packages](docs/USER_GUIDE.md#youtube-queue)
 target Apple silicon, Windows x64 and Linux x64. They include the playback
 tools for video, playlist and channel links. Publication remains on hold.
 
@@ -84,7 +84,7 @@ Media and audio analysis stay local unless you enable a video output. NDI sends
 video over the LAN; Syphon shares it with apps on the same Mac. Sharing starts
 off on launch. The app bundles its runtime assets; intentional internet paths
 are signed updater checks/downloads and production-only reviewed, sanitized
-crash reports. The optional YouTube Dev build also contacts YouTube when
+crash reports. The optional YouTube candidate build also contacts YouTube when
 you load a link and downloads the current and next clips for local playback. See
 [privacy and offline behavior](docs/USER_GUIDE.md#privacy-and-offline-behavior).
 

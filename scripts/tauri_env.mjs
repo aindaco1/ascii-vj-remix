@@ -3,6 +3,7 @@ import path from 'node:path';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { applyTauriTargetDir } from './lib/tauri_target_dir.mjs';
 import { applyMacosDeploymentTarget } from './lib/macos_deployment_target.mjs';
+import { youtubeBundle } from './lib/youtube_helpers.mjs';
 
 function commandWorks(command, args = ['--version'], env = process.env) {
   const result = spawnSync(command, args, {
@@ -36,22 +37,23 @@ if (!commandWorks('cargo', ['--version'], env)) {
 }
 
 const args = process.argv.slice(2);
-if (env.ASCILINE_YOUTUBE_DEV === '1' && process.platform !== 'darwin') {
-  const index = args.indexOf('src-tauri/tauri.dev.conf.json');
-  if (index < 1 || args[index - 1] !== '--config') throw Error('YouTube requires the Dev build identity');
-  const dev = JSON.parse(readFileSync(args[index]));
-  if (process.platform === 'win32') {
-    const base = JSON.parse(readFileSync('src-tauri/tauri.conf.json'));
-    dev.bundle.resources = [...base.bundle.resources, 'resources/youtube/**/*'];
-    dev.bundle.windows = { webviewInstallMode: { type: 'offlineInstaller' } };
-  } else {
-    // linuxdeploy rewrites every ELF under usr/lib. Rewriting a PyInstaller
-    // executable can damage its appended payload. Preserve upstream bytes.
-    const files = { '/usr/libexec/ascii-vj-remix-dev/youtube': 'resources/youtube' };
-    dev.bundle.linux = { appimage: { files }, deb: { files }, rpm: { files } };
+const release = env.ASCILINE_YOUTUBE_RELEASE === '1';
+const dev = env.ASCILINE_YOUTUBE_DEV === '1';
+if (dev && release) throw Error('Conflicting YouTube build identities');
+if ((release || (dev && process.platform !== 'darwin')) && !args.includes('--no-bundle')) {
+  const index = args.indexOf('--config') + 1;
+  const overlay = index ? JSON.parse(readFileSync(args[index])) : {};
+  const base = JSON.parse(readFileSync('src-tauri/tauri.conf.json'));
+  const config = youtubeBundle(base, overlay, process.platform, release);
+  if (release && env.REMIX_INSTALL_TEST === '1') {
+    // Disposable installer checks never get release keys or a live update feed.
+    config.bundle.createUpdaterArtifacts = false;
+    config.plugins = { updater: { endpoints: [] } };
   }
-  args[index] = 'src-tauri/tauri.youtube.conf.json';
-  writeFileSync(args[index], JSON.stringify(dev));
+  const file = 'src-tauri/tauri.youtube.conf.json';
+  writeFileSync(file, JSON.stringify(config));
+  if (index) args[index] = file;
+  else args.push('--config', file);
 }
 const child = spawn('tauri', args, {
   stdio: 'inherit',

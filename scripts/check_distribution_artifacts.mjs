@@ -1,10 +1,11 @@
-import { readFile, readdir, mkdir, mkdtemp, rm, cp } from "node:fs/promises";
+import { readFile, readdir, mkdir, mkdtemp, rm, cp, stat } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import os from "node:os";
 import { fileURLToPath } from "node:url";
 import { verifyHelperSources } from "./lib/youtube_helpers.mjs";
 import { tauriTargetDir } from "./lib/tauri_target_dir.mjs";
+import { withMountedMacosDmg } from "./lib/macos_dmg.mjs";
 import { extractVerifiedAppImage, isElf, separatelyCoveredElf } from "./lib/appimage_provenance.mjs";
 import {
   verifyManifest,
@@ -77,6 +78,23 @@ try {
       }
       return out;
     }
+    // Compare the contents, including signed Mac binaries. MSI cabinets may
+    // replace filenames with IDs. Restrict large reads to expected file sizes.
+    const helpers = new Map();
+    const sizes = new Set();
+    if (process.env.ASCILINE_YOUTUBE_RELEASE === "1") {
+      const dir = path.join(root, "src-tauri/resources/youtube");
+      const staged = await regularFiles(dir);
+      const suffix = process.platform === "win32" ? ".exe" : "";
+      for (const name of ["versions.json", "yt-dlp" + suffix, "deno" + suffix]) {
+        if (!staged.includes(path.join(dir, name))) throw Error("Missing helper " + name);
+      }
+      for (const file of staged) {
+        const bytes = await readFile(file);
+        helpers.set(sha256(bytes), path.relative(dir, file));
+        sizes.add(bytes.length);
+      }
+    }
     const archives = (await regularFiles(bundle)).filter((n) =>
       /\.(dmg|app\.tar\.gz|exe|msi|deb|rpm|AppImage)$/.test(n),
     );
@@ -96,7 +114,10 @@ try {
     for (const [i, archive] of archives.entries()) {
       const dest = path.join(temp, `archive-${i}`);
       await mkdir(dest);
-      if (archive.endsWith(".app.tar.gz"))
+      if (archive.endsWith(".dmg"))
+        await withMountedMacosDmg(archive, ({ appPath }) =>
+          cp(path.join(appPath, "Contents/Resources/resources"), dest, { recursive: true, verbatimSymlinks: true }));
+      else if (archive.endsWith(".app.tar.gz"))
         execFileSync("tar", ["-xzf", archive, "-C", dest]);
       else if (archive.endsWith(".AppImage"))
         await extractVerifiedAppImage(root, archive, dest);
@@ -107,7 +128,7 @@ try {
       // AppImage and updater tar extraction already yield the complete payload.
       // Do not unpack bundled corresponding-source archives into that inventory.
       // Other installer containers can expose nested filesystem archives.
-      const nestedPasses = archive.endsWith(".AppImage") || archive.endsWith(".app.tar.gz") ? 0 : 3;
+      const nestedPasses = /\.(AppImage|app\.tar\.gz|dmg)$/.test(archive) ? 0 : 3;
       for (let pass = 0; pass < nestedPasses; pass++) {
         const nested = (await regularFiles(dest)).filter((p) =>
           /\.(cpio|tar|tar\.xz|tar\.gz|tar\.zst|cab|hfs)$/.test(p),
@@ -123,10 +144,13 @@ try {
       const files = await regularFiles(dest),
         hashes = new Set();
       for (const p of files) {
-        const { stat } = await import("node:fs/promises");
-        if ((await stat(p)).size <= 20 * 1024 * 1024)
+        const { size } = await stat(p);
+        if (size <= 20 * 1024 * 1024 || sizes.has(size))
           hashes.add(sha256(await readFile(p)));
       }
+      for (const [digest, name] of helpers)
+        if (!hashes.has(digest))
+          throw Error(`${path.basename(archive)} missing or changed YouTube program file: ${name}`);
       // Content validation also handles MSI's opaque cabinet names.
       for (const f of manifest.files)
         if (!hashes.has(f.sha256))

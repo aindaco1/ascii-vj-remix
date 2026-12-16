@@ -1,4 +1,4 @@
-//! Isolated desktop Dev helper. The webview supplies identities only.
+//! Bundled desktop helpers. The webview supplies identities only.
 //! A single worker owns inventory, download, validation and cache eviction.
 use crate::desktop_bridge::MediaRegistry;
 use crate::media_engine::ffmpeg::{probe_video, sidecar_command, FfmpegBinaries};
@@ -84,8 +84,17 @@ struct Tools {
     media: FfmpegBinaries,
 }
 impl Tools {
+    fn release() -> bool {
+        option_env!("ASCILINE_YOUTUBE_RELEASE") == Some("1")
+    }
+
     fn bundled(app: &AppHandle) -> Option<Self> {
-        if app.config().identifier != "com.asciline.remix.dev" {
+        let expected = if Self::release() {
+            "com.asciline.remix"
+        } else {
+            "com.asciline.remix.dev"
+        };
+        if app.config().identifier != expected {
             return None;
         }
         Self::from_resources(&app.path().resource_dir().ok()?.join("resources"))
@@ -98,10 +107,11 @@ impl Tools {
         // Tauri puts resources in <prefix>/lib/<product>/resources.
         // Keep standalone Linux programs outside linuxdeploy's library scan.
         #[cfg(target_os = "linux")]
-        let dir = root
-            .ancestors()
-            .nth(3)?
-            .join("libexec/ascii-vj-remix-dev/youtube");
+        let dir = root.ancestors().nth(3)?.join(if Self::release() {
+            "libexec/ascii-vj-remix/youtube"
+        } else {
+            "libexec/ascii-vj-remix-dev/youtube"
+        });
         #[cfg(not(target_os = "linux"))]
         let dir = root.join("youtube");
         let bin = root.join(format!("ffmpeg/{OS}-{ARCH}/bin"));
@@ -474,6 +484,10 @@ fn cached_audio(app: &AppHandle, tools: &Tools, id: &str, chunk: u32) -> Result<
     Ok(Value::String(
         STANDARD.encode(audio_chunk(tools, &path, chunk)?),
     ))
+}
+
+pub(crate) fn bundled(app: &AppHandle) -> bool {
+    Tools::bundled(app).is_some()
 }
 
 #[tauri::command]

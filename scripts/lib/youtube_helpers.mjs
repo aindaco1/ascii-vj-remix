@@ -8,6 +8,24 @@ const folder = 'third_party/youtube';
 export const inputs = JSON.parse(await readFile(join(folder, 'inputs.json')));
 export const helperCache = join(tauriTargetDir(process.cwd()), 'youtube-helpers');
 
+export function youtubeBundle(base, overlay, platform, release) {
+  const expected = release ? 'com.asciline.remix' : 'com.asciline.remix.dev';
+  if ((overlay.identifier ?? base.identifier) !== expected) throw Error('Unexpected YouTube build identity');
+  const bundle = { ...overlay.bundle };
+  if (platform === 'win32') {
+    bundle.resources = [...base.bundle.resources, 'resources/youtube/**/*'];
+    bundle.windows = { ...bundle.windows, webviewInstallMode: { type: 'offlineInstaller' } };
+  } else if (platform === 'linux') {
+    // linuxdeploy rewrites ELF binaries in usr/lib, breaking PyInstaller.
+    const files = { [`/usr/libexec/ascii-vj-remix${release ? '' : '-dev'}/youtube`]: 'resources/youtube' };
+    bundle.linux = { appimage: { files }, deb: { files }, rpm: { files } };
+  } else if (platform === 'darwin') {
+    // macOS.files preserves the signed Python framework's relative symlinks.
+    bundle.macOS = { ...bundle.macOS, files: { 'Resources/resources/youtube': 'resources/youtube' } };
+  } else throw Error('Unsupported YouTube platform');
+  return { ...overlay, bundle };
+}
+
 export async function pinnedFile([url, hash]) {
   const path = join(helperCache, hash);
   let bytes;

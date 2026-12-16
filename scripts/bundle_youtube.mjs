@@ -1,4 +1,5 @@
-// Isolated Dev candidates only. Production resources never glob the helper tree.
+// Dev builds run locally. The held release workflow stages the same pinned
+// programs before Tauri seals the app, installers and updater archives.
 import { execFileSync } from 'node:child_process';
 import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -7,6 +8,8 @@ import { tauriTargetDir } from './lib/tauri_target_dir.mjs';
 import { helperCache, inputs, pinnedFile } from './lib/youtube_helpers.mjs';
 
 const os = process.platform;
+const release = process.argv.includes('--stage-release');
+if (release !== (process.env.ASCILINE_YOUTUBE_RELEASE === '1')) throw Error('Mismatched YouTube build mode');
 const mac = os === 'darwin', win = os === 'win32';
 if (!inputs.yt[os] || process.arch !== (mac ? 'arm64' : 'x64')) throw Error('Unsupported YouTube candidate target');
 const root = tauriTargetDir(process.cwd());
@@ -18,14 +21,14 @@ const build = (...args) => execFileSync(process.execPath, [process.env.npm_execp
 });
 
 const [binary, runtime] = await Promise.all([inputs.yt[os], inputs.deno[os]].map(pinnedFile));
-const stage = mac ? mkdtempSync(join(helperCache, 'stage-')) : resolve('src-tauri/resources/youtube');
-if (!mac) {
+const stage = mac && !release ? mkdtempSync(join(helperCache, 'stage-')) : resolve('src-tauri/resources/youtube');
+if (!mac || release) {
   rmSync(stage, { recursive: true, force: true });
   mkdirSync(stage, { recursive: true });
 }
 writeFileSync(join(stage, 'versions.json'), JSON.stringify({ yt, deno, inputs: [inputs.yt[os], inputs.deno[os]] }));
 if (mac) {
-  build('tauri:build:dev', '--', '--bundles', 'app', '--ci');
+  if (!release) build('tauri:build:dev', '--', '--bundles', 'app', '--ci');
   for (const archive of [binary, runtime]) run('/usr/bin/ditto', ['-xk', archive, stage]);
   signMac();
 } else {
@@ -37,7 +40,7 @@ if (mac) {
     run('unzip', ['-q', runtime, 'deno', '-d', stage]);
     for (const path of [dest, join(stage, 'deno')]) chmodSync(path, 0o755);
   }
-  build(win ? 'bundle:test' : 'bundle:test:linux');
+  if (!release) build(win ? 'bundle:test' : 'bundle:test:linux');
 }
 
 function signMac() {
@@ -54,18 +57,20 @@ function signMac() {
     rmSync(join(framework, name), { recursive:true });
     symlinkSync(target, join(framework, name));
   }
-  const identity = process.env.ASCILINE_CODESIGN_IDENTITY || run('/usr/bin/security',['find-identity','-v','-p','codesigning']).match(/"(Apple Development:[^"]+)"/)?.[1];
-  if (!identity) throw Error('Apple Development identity required');
-  const sign = (file, flags = []) => run('/usr/bin/codesign', ['--force', '--options', 'runtime', '--sign', identity, ...flags, file]);
+  const identity = release ? process.env.APPLE_SIGNING_IDENTITY :
+    process.env.ASCILINE_CODESIGN_IDENTITY || run('/usr/bin/security',['find-identity','-v','-p','codesigning']).match(/"(Apple Development:[^"]+)"/)?.[1];
+  if (!identity || (release && identity === '-')) throw Error('Missing macOS signing identity for helper programs');
+  const sign = (file, flags = []) => run('/usr/bin/codesign', ['--force', '--options', 'runtime', '--sign', identity, ...(release ? ['--timestamp'] : []), ...flags, file]);
   // PyInstaller includes a Python framework, standalone libraries and extension modules.
   // Sign code from the inside out. Only Deno needs JIT.
   for (const file of readdirSync(stage, { recursive: true, withFileTypes: true })) {
     if (!file.isFile() || file.parentPath.startsWith(framework)) continue;
     const path = join(file.parentPath, file.name);
     if (!run('/usr/bin/file', ['-b', path]).startsWith('Mach-O')) continue;
-    sign(path, file.name === 'deno' ? ['--entitlements', resolve('scripts/deno-dev.plist')] : []);
+    sign(path, file.name === 'deno' ? ['--entitlements', resolve('scripts/deno.plist')] : []);
   }
   sign(framework);
+  if (release) return;
   const source = join(root, 'release/bundle/macos/ASCII VJ Remix Dev.app');
   execFileSync('/bin/bash', ['scripts/run_local_desktop_app.sh', '--package-only'], {
     stdio: 'inherit',

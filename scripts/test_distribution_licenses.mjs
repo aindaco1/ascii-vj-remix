@@ -1,4 +1,4 @@
-import { sourceInputs, verifyHelperSources, helperNotices, noticeNames } from "./lib/youtube_helpers.mjs";
+import { sourceInputs, verifyHelperSources, helperNotices, noticeNames, youtubeBundle } from "./lib/youtube_helpers.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, mkdir, writeFile, readFile, rm } from "node:fs/promises";
@@ -148,6 +148,30 @@ test("source bundle must match both its digest and release identity", async () =
     assert.ok((await readFile(path.join(root, "sources", "code.c"))).length);
   } finally {
     await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("release and Dev packages isolate helpers without replacing signing or updater settings", async () => {
+  const config = async suffix => JSON.parse(await readFile("src-tauri/tauri" + suffix + ".conf.json"));
+  const base = await config("");
+  const dev = await config(".dev");
+  const signed = await config(".notarized");
+  const mac = youtubeBundle(base, signed, "darwin", true);
+  assert.equal(mac.bundle.macOS.hardenedRuntime, true);
+  assert.equal(mac.bundle.macOS.signingIdentity, null);
+  assert.equal(mac.bundle.macOS.files["Resources/resources/youtube"], "resources/youtube");
+  for (const release of [true, false]) {
+    const overlay = release ? {} : dev;
+    const windows = youtubeBundle(base, overlay, "win32", release);
+    assert.equal(windows.bundle.windows.webviewInstallMode.type, "offlineInstaller");
+    assert.deepEqual(windows.bundle.resources, [...base.bundle.resources, "resources/youtube/**/*"]);
+    assert.equal(windows.bundle.createUpdaterArtifacts ?? base.bundle.createUpdaterArtifacts, release);
+    const linux = youtubeBundle(base, overlay, "linux", release);
+    const dir = "/usr/libexec/ascii-vj-remix" + (release ? "" : "-dev") + "/youtube";
+    for (const format of ["appimage", "deb", "rpm"]) {
+      assert.deepEqual(linux.bundle.linux[format].files, { [dir]: "resources/youtube" });
+    }
+    assert.throws(() => youtubeBundle(base, overlay, "win32", !release), /identity/);
   }
 });
 

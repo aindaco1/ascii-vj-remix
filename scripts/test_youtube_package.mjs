@@ -16,7 +16,7 @@ const win = process.platform === 'win32';
 const run = (cmd, args, options) => execFileSync(cmd, args, { stdio: 'inherit', timeout: 300000, ...options });
 const manifest = JSON.parse(readFileSync('src-tauri/resources/licenses/manifest.json'));
 const install = process.env.REMIX_INSTALL_TEST === '1';
-if (install && process.env.RUNNER_ENVIRONMENT !== 'github-hosted') {
+if (install && win && (process.env.GITHUB_ACTIONS !== 'true' || process.env.REMIX_RUNNER !== 'github-hosted')) {
   throw Error('Only install on disposable GitHub-hosted runners');
 }
 
@@ -27,7 +27,8 @@ async function check(resources) {
     assert(index.includes('YouTube-' + name.replace(/\.gz$/, '')), 'Missing license in application: ' + name);
   }
   if (!mac) {
-    const dir = win ? join(resources, 'youtube') : join(resources, '../../../libexec/ascii-vj-remix-dev/youtube');
+    const product = process.env.ASCILINE_YOUTUBE_RELEASE === '1' ? 'ascii-vj-remix' : 'ascii-vj-remix-dev';
+    const dir = win ? join(resources, 'youtube') : join(resources, '../../../libexec', product, 'youtube');
     for (const name of ['yt-dlp', 'deno', 'versions.json']) {
       const file = name + (win && name !== 'versions.json' ? '.exe' : '');
       assert.equal(sha256(readFileSync(join(dir, file))),
@@ -51,7 +52,7 @@ async function installWindows(format, archive, dir) {
     assert(existsSync(app), 'Missing installed application in ' + dir);
     await check(join(dir, 'resources'));
     run(process.execPath, ['scripts/smoke_native_output_perf.mjs'], {
-      env: { ...process.env, ASCILINE_SOURCE_APP: app, ASCILINE_INSTALLED_SMOKE: '1' }
+      env: { ...process.env, ASCILINE_SOURCE_APP: app, ASCILINE_INSTALLED_SMOKE: '1', ASCILINE_REQUIRE_YOUTUBE: '1' }
     });
   } finally {
     if (nsis) run(join(dir, 'uninstall.exe'), ['/S', '_?=' + dir]);

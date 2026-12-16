@@ -45,7 +45,7 @@ case and retains its volume controls.
 Open **Source → YouTube**, paste a link and choose **Load and play**.
 Use only recordings you have permission to download and remix. Check
 [YouTube's terms](https://www.youtube.com/static?template=terms) for restrictions
-on automated access and downloads. The internal Dev packages for Apple
+on automated access and downloads. The internal candidate packages for Apple
 silicon, Windows x64 and Linux x64 include yt-dlp, its Python runtime, the
 JavaScript solver, Deno, FFmpeg and FFprobe. No extra helper install or
 first-run tool download is needed. The app still needs a supported operating
@@ -575,7 +575,7 @@ ASCII VJ Remix is designed to be local-first.
 - The packaged app does not download renderer assets, fonts, codecs, models, or
   media providers at runtime.
 - The standard desktop app uses the internet for the updater and reviewed
-  production crash reports. In the optional Dev build, loading a YouTube
+  production crash reports. In the candidate build, loading a YouTube
   link sends the requested IDs and normal connection information to YouTube
   and its media servers. The helper uses no browser cookies or account.
 - **Copy as ASCII text** writes a single plain-text frame to your system

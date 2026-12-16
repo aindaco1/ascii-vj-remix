@@ -20,18 +20,23 @@ all of the following have been recorded for the candidate.
 - Validate the installed app on clean Apple silicon, Windows x64 and Linux x64
   machines without installing extra tools or codecs. Include authorized live
   links, audio, pause/resume, queue advance, cancellation and Pop Out.
-- Move the tested helper layout into production packaging and verify signed
-  installers, notarization, clean installs and updates from 1.3.4. Confirm
-  production identifiers and updater feeds separately from Dev results.
+- Verify the final signed assets, notarization, clean installs and updates
+  from 1.3.4. Confirm production identifiers and updater feeds separately
+  from Dev and temporary-key results.
 
 ## Bundled YouTube candidates
 
 This branch replaces the original Studio handoff with an experimental
-[YouTube queue](../USER_GUIDE.md#youtube-queue) in separate macOS, Windows and
-Linux Dev packages. It bundles yt-dlp and Deno, prepares one upcoming clip and
-reuses the local media pipeline. It has no public release or updater.
-Check service permissions, helper licensing and redistribution, signing
-and authorized live-site playback before considering public distribution.
+[YouTube queue](../USER_GUIDE.md#youtube-queue). It bundles yt-dlp and Deno,
+prepares one upcoming clip and reuses the local media pipeline. The held
+release workflow stages the tools before packaging and checks their hashes
+in the installers and updater archives. No public build includes the queue.
+
+The private Apple silicon rehearsal used the production app identifier,
+Developer ID signing and a temporary updater key. Both the mounted DMG and
+the updater archive passed helper and license checks. A copy installed in
+an isolated folder opened Pop Out twice and passed the offline media test.
+This rehearsal did not submit anything for notarization or update 1.3.4.
 
 The signed Dev app passed strict signature and bundled helper checks. A
 104-entry offline fixture returned the first 100 items in order. A separate

@@ -83,9 +83,10 @@ export function isElf(bytes) {
 
 // These have independent app/FFmpeg/NDI source and component-notice gates.
 export function separatelyCoveredElf(relative, data) {
-  // Only the private candidate has non-distro helpers. Verify exact stage
-  // bytes, including the executable name, before skipping distro lookup.
-  if (process.env.ASCILINE_YOUTUBE_DEV === "1" && /\/usr\/libexec\/ascii-vj-remix-dev\/youtube\/(yt-dlp|deno)$/.test(relative)) {
+  // Only skip distro lookup for the exact pinned standalone executables.
+  const product = process.env.ASCILINE_YOUTUBE_RELEASE === "1" ? "ascii-vj-remix" :
+    process.env.ASCILINE_YOUTUBE_DEV === "1" ? "ascii-vj-remix-dev" : null;
+  if (product && ['yt-dlp', 'deno'].some(name => relative.endsWith(`/usr/libexec/${product}/youtube/${name}`))) {
     return sha256(data) === sha256(readFileSync(path.join("src-tauri/resources/youtube", path.basename(relative))));
   }
   return /(?:^|\/)usr\/bin\/ascii-vj-remix$/.test(relative) ||

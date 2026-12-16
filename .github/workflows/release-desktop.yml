@@ -172,6 +172,7 @@ jobs:
     needs: release-context
     runs-on: ${{ matrix.os }}
     env:
+      ASCILINE_YOUTUBE_RELEASE: '1'
       RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
       CARGO_NET_RETRY: '10'
       CARGO_HTTP_MULTIPLEXING: 'false'
@@ -247,6 +248,7 @@ jobs:
       - build-binary
     runs-on: ${{ matrix.os }}
     env:
+      ASCILINE_YOUTUBE_RELEASE: '1'
       RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
       HOMEBREW_NO_REQUIRE_TAP_TRUST: '1'
       CARGO_NET_RETRY: '10'
@@ -475,10 +477,12 @@ jobs:
       - name: Create corresponding source archive and notices
         run: npm run licenses:sources
 
+      - name: Stage verified YouTube programs before installer signing
+        run: node scripts/bundle_youtube.mjs --stage-release
+
       - name: Install artifact inspection tool
         shell: bash
         run: |
-          if [ "${{ runner.os }}" = "macOS" ]; then brew install sevenzip; fi
           if [ "${{ runner.os }}" = "Linux" ]; then
             sudo sed -i "s/^Types: deb$/Types: deb deb-src/" /etc/apt/sources.list.d/ubuntu.sources
             sudo apt-get update

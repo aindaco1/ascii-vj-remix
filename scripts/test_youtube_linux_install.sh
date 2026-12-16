@@ -20,7 +20,7 @@ ldd /usr/bin/ascii-vj-remix >/tmp/linkage
 if grep 'not found' /tmp/linkage; then exit 1; fi
 bin=(/usr/lib/*/resources/ffmpeg/linux-x86_64/bin)
 [[ "${#bin[@]}" == 1 ]]
-helpers=/usr/libexec/ascii-vj-remix-dev/youtube
+helpers=/usr/libexec/ascii-vj-remix/youtube
 cd /tmp
 export PATH=/no-external-tools
 "$helpers/yt-dlp" --ignore-config --version

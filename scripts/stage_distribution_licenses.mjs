@@ -174,10 +174,11 @@ if (release || pack) {
     "stage_ffmpeg_sidecars.mjs",
     "stage_ffmpeg_sources.mjs",
     "stage_distribution_licenses.mjs",
-    "bundle_youtube_dev.mjs",
+    "bundle_youtube.mjs",
+    "tauri_env.mjs",
     "collect_deno_notices.py",
     "collect_curl_notices.py",
-    "deno-dev.plist",
+    "deno.plist",
     "run_local_desktop_app.sh",
   ])
     await copy(
