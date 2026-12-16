@@ -482,9 +482,10 @@ mod tests {
         let pixels = (0..192*96).flat_map(|i| [i as u8, (i / 192 * 2) as u8, 80, 255]).collect();
         upload(&device, &queue, &mut source, &VideoFrame::new(192, 96, pixels).unwrap());
         let mut readback = Readback::default();
-        let mut render = |effect: &str, age: i32| {
+        let mut render = |mode: &str, effect: &str, age: i32| {
             let payload: NativeOutputPayload = serde_json::from_value(serde_json::json!({"params":{
                 "cols":32, "rows":16, "autoRows":false, "cellWidth":6, "cellHeight":6, "solidMode":true,
+                "visualMode":mode,
                 "touchEffect":effect, "sceneTouch":{"x":0.47, "y":0.46, "start":0, "frozen":age}
             }})).unwrap();
             renderer.render_texture(source.as_ref().unwrap(), &output, &payload, 0).unwrap();
@@ -492,16 +493,23 @@ mod tests {
             device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
             readback.take(true).expect("GPU frame").rgba
         };
-        let flat = render("off", 0);
-        let rest = render("hole", 4000);
+        let flat = render("flat", "off", 0);
+        let rest = render("flat", "hole", 4000);
         assert!(rest != flat);
         let mut previous = Vec::new();
         for effect in ["hole", "bump", "repel", "ripple", "blast", "melt"] {
-            let moved = render(effect, 380);
+            let moved = render("flat", effect, 380);
             assert!(moved != rest && !previous.contains(&moved), "{effect} has no distinct motion");
             previous.push(moved);
-            assert!(render(effect, 4000) == rest, "{effect} did not recover");
+            assert!(render("flat", effect, 4000) == rest, "{effect} did not recover");
         }
-        assert!(render("off", 4000) == flat);
+        // Swap compute pipelines without changing the texture size. Both
+        // history bind groups must still work after switching either way.
+        for _ in 0..2 {
+            assert!(render("city", "off", 0) != flat);
+            assert!(render("city", "hole", 380) != rest);
+            assert!(render("flat", "off", 4000) == flat);
+            assert!(render("flat", "off", 4000) == flat);
+        }
     }
 }

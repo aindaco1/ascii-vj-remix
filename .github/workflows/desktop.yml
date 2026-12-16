@@ -108,6 +108,8 @@ jobs:
         env:
           SMOKE_DIAGNOSTICS_DIR: tmp-smoke-static
         run: |
+          node scripts/cargo_env.mjs test --manifest-path src-tauri/Cargo.toml --lib native_gpu_ -- --ignored --nocapture
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node scripts/smoke_static_pages.mjs
           node scripts/smoke_video_playback.mjs
           node scripts/smoke_youtube.mjs
