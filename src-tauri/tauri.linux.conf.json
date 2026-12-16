@@ -21,6 +21,7 @@
     "linux": {
       "deb": {
         "depends": [
+          "libasound2t64 | libasound2",
           "avahi-daemon",
           "libavahi-client3",
           "libavahi-common3"
@@ -28,6 +29,7 @@
       },
       "rpm": {
         "depends": [
+          "alsa-lib",
           "avahi",
           "avahi-libs"
         ]

@@ -96,9 +96,14 @@ The initial Linux packaging check rejected a changed tool checksum. The
 the upstream December 1 build. The source-built runtime, launcher and
 byte comparison rules are unchanged.
 
+The first clean Ubuntu install exposed a missing ALSA dependency. The
+Debian and RPM package metadata now declare the audio runtime. Installer
+tests check the installed application for missing libraries and exercise
+the bundled tools with an empty command search path.
+
 ## Before publishing
 
-- Verify Desktop CI on the candidate, including Windows and Linux development
+- Verify Desktop CI on the candidate, including Windows and Linux installer
   packages. Check physical clipboard behavior, touch gestures and the selected
   source workflow separately. Device and platform follow-ups remain on the
   [roadmap](../ROADMAP.md#distribution-and-platform-validation).
