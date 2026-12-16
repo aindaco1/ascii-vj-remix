@@ -34,14 +34,15 @@
     "GPL-3.0.txt": "fb981668c18a279e285fc4d83fba1e836cc84dd4daa73c9697d3cfd2d8aca6e0",
     "yt-dlp-LICENSE.txt": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c",
     "yt-dlp-THIRD_PARTY_LICENSES.txt": "510233b06ab5222b087d3384ac82ee3f369fde9991fb71e08175d88b72383584",
-    "Deno-Dependencies.txt.gz": "c4d3dca299737f95c75269588ed42c107e847e6da597440b91421234f9cfca3d",
+    "Deno-Dependencies.txt.gz": "0c4d1d4b08bf7f9f22931ee31b99e5b8c7993e6aa17cb22192016985c9312d53",
     "Deno-Node-types-LICENSE.txt": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
     "Deno-TypeScript-LICENSE.txt": "a7d00bfd54525bc694b6e32f64c7ebcf5e6b7ae3657be5cc12767bce74654a47",
     "Deno-TypeScript-NOTICES.txt": "1af3c68039c57e539422da82a4faada506ce6d0ea6f90e0b699d02dbcdb7a90c",
     "Deno-Undici-LICENSE.txt": "a6db8096b2707bc0102d256917d4d33f298ba36d8c3f25de067a2b5bb379db27",
     "Deno-V8-LICENSE.txt": "6ab33af8774a0f396ee3aeeb761e3229057682d6f9fa7f572e390c2cb3a6e509",
     "yt-dlp-EJS-LICENSE.txt": "b5065838cbac452dfc855ba6e6e031481ad2c68406f70d21ead9321374653e6c",
-    "yt-dlp-Windows-build-LICENSE.txt": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
+    "yt-dlp-Windows-build-LICENSE.txt": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c",
+    "curl-Notices.txt.gz": "58602d123ac1f294b08214941469df6fbe3d62eb5e9c16539a80b9d2f08f8fcf"
   },
   "sources": {
     "yt-dlp.tar.gz": [
@@ -84,6 +85,48 @@
     "OpenSSL.tar.gz": [
       "https://codeload.github.com/openssl/openssl/tar.gz/refs/tags/openssl-3.5.10",
       "e828336126e9435ae3a2e066efc0b1c9126a3bfe253454d34d2571d998cac8c1"
+    ]
+  },
+  "curl": {
+    "curl-impersonate-2.3.1.tar.gz": [
+      "https://codeload.github.com/lexiforest/curl-impersonate/tar.gz/refs/tags/v2.3.1",
+      "7ba6eb87aefa6fb5c0974945e84783bf55faed0d08c70972e3f2807125264451"
+    ],
+    "zlib-1.3.1.tar.gz": [
+      "https://github.com/madler/zlib/releases/download/v1.3.1/zlib-1.3.1.tar.gz",
+      "9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23"
+    ],
+    "zstd-1.5.7.tar.gz": [
+      "https://github.com/facebook/zstd/releases/download/v1.5.7/zstd-1.5.7.tar.gz",
+      "eb33e51f49a15e023950cd7825ca74a4a2b43db8354825ac24fc1b7ee09e6fa3"
+    ],
+    "brotli-1.2.1-upstream.tar.gz": [
+      "https://github.com/google/brotli/archive/refs/tags/v1.2.1.tar.gz",
+      "98d35d11a78dc453aebb7d10c3748f3f73ff78c8267c0dc697b8631f67bf7e8f"
+    ],
+    "boringssl-156c7b75ae9b8c3b3f847acf264f17594c3859fb.zip": [
+      "https://github.com/google/boringssl/archive/156c7b75ae9b8c3b3f847acf264f17594c3859fb.zip",
+      "450e169b284697c6eafe523cb7679f4221fbe1a0993f773a566c33b188762844"
+    ],
+    "nghttp2-1.63.0.tar.bz2": [
+      "https://github.com/nghttp2/nghttp2/releases/download/v1.63.0/nghttp2-1.63.0.tar.bz2",
+      "607b174554d22a828bc532d1d734fe0f729b5d5ed207f2f12e96a62e83f29c55"
+    ],
+    "ngtcp2-1.20.0.tar.bz2": [
+      "https://github.com/ngtcp2/ngtcp2/releases/download/v1.20.0/ngtcp2-1.20.0.tar.bz2",
+      "871ec97ad86803cf312901b0c393b0ee70163e25a87c9b2894d1234341ce4e97"
+    ],
+    "nghttp3-1.15.0.tar.bz2": [
+      "https://github.com/ngtcp2/nghttp3/releases/download/v1.15.0/nghttp3-1.15.0.tar.bz2",
+      "c6c491a52804814098e446630e6efc459afc0d3da7952ffe6cbdc0b3f99b2b62"
+    ],
+    "c-ares-1.34.9.tar.gz": [
+      "https://github.com/c-ares/c-ares/releases/download/v1.34.9/c-ares-1.34.9.tar.gz",
+      "9364b70a12eb59a06830fb488d9357f90100dff0d98b23ea3593a183d43e6f2f"
+    ],
+    "curl-8_23_0.tar.gz": [
+      "https://github.com/curl/curl/archive/curl-8_23_0.tar.gz",
+      "d0605d5883124ef5ae64c6d2b307e1417c482b362583b57491fdf37d9a99a792"
     ]
   }
 }

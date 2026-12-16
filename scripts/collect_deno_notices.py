@@ -1,25 +1,25 @@
 """Generate a conservative notice inventory from the pinned Deno Cargo.lock.
 Run with Python 3.11+ against an extracted source tree. No code from crates is run.
 """
-import concurrent.futures, hashlib, io, pathlib, re, sys, tarfile, tomllib, urllib.request, time, gzip
+import concurrent.futures, hashlib, io, json, pathlib, re, sys, tarfile, tomllib, urllib.request, time, gzip
 
 lock = pathlib.Path(sys.argv[1])
 cache = pathlib.Path(sys.argv[2])
 cache.mkdir(parents=True, exist_ok=True)
 registry = pathlib.Path.home() / ".cargo/registry/cache"
 packages = [p for p in tomllib.loads(lock.read_text())["package"] if "checksum" in p]
+folder = pathlib.Path(__file__).resolve().parents[1] / "third_party/youtube"
+extra = json.loads((folder / "deno-notices.json").read_text())
 
 
-def inspect(p):
-    name = p["name"]
-    identity = f"{name}-{p['version']}"
-    archive = identity + ".crate"
-    choices = [cache / archive, *registry.glob("*/" + archive)]
+def verified(url, checksum, archive=None):
+    choices = [cache / (archive or checksum)]
+    if archive:
+        choices.extend(registry.glob("*/" + archive))
     local = next((f for f in choices if f.is_file()), None)
     if local:
         data = local.read_bytes()
     else:
-        url = f"https://static.crates.io/crates/{name}/{archive}"
         for retry in range(4):
             try:
                 with urllib.request.urlopen(url, timeout=75) as response:
@@ -29,10 +29,18 @@ def inspect(p):
                 if retry == 3:
                     raise
                 time.sleep(2**retry)
-    if hashlib.sha256(data).hexdigest() != p["checksum"]:
-        raise ValueError("Checksum mismatch for " + identity)
+    if hashlib.sha256(data).hexdigest() != checksum:
+        raise ValueError("Checksum mismatch for " + url)
     if not local:
-        (cache / archive).write_bytes(data)
+        choices[0].write_bytes(data)
+    return data
+
+
+def inspect(p):
+    name = p["name"]
+    identity = f"{name}-{p['version']}"
+    archive = identity + ".crate"
+    data = verified(f"https://static.crates.io/crates/{name}/{archive}", p["checksum"], archive)
     texts = {}
     with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as crate:
         meta = tomllib.loads(
@@ -50,7 +58,7 @@ def inspect(p):
                 raw = crate.extractfile(item).read()
                 if b"\x00" not in raw:
                     texts[path] = raw.decode("utf-8-sig", errors="replace").strip()
-    return identity, meta.get("license", "see license file"), texts
+    return identity, meta, texts
 
 
 with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
@@ -58,14 +66,24 @@ with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
 lines = [
     "Deno Rust dependency notices",
     "",
-    "Conservative inventory of registry packages in the Deno 2.9.9 lockfile, including optional and build dependencies. Identical texts appear once. An entry without a text points to a package with no matching notice file. See the source inventory for outstanding review.",
+    "Registry packages in the Deno 2.9.9 lockfile, including optional and build dependencies. Identical texts appear once. Where a crate lacks a notice, links identify repository notices or standard SPDX terms for its declared license. SPDX templates are not original notices. Authors are crate metadata, not inferred copyright holders.",
     "",
 ]
 unique = {}
-for name, license, texts in sorted(results):
-    lines.append(name + " | " + license)
+if {name for name, _, texts in results if not texts} != set(extra["packages"]):
+    raise ValueError("Reconcile missing notices with the pinned Deno dependency list")
+for name, meta, texts in sorted(results):
+    lines.append(name + " | " + meta.get("license", "see license file"))
     if not texts:
-        print("no text", name, license)
+        for url, checksum in extra["packages"][name]:
+            if "/spdx/" in url and not texts:
+                authors = [a.split("<")[0].strip() for a in meta.get("authors", [])]
+                if authors:
+                    lines.append("  Authors: " + ", ".join(authors))
+                lines.extend("  " + s for s in extra["copyright"].get(name, []))
+            texts[url] = verified(url, checksum).decode("utf-8-sig").strip()
+        if not texts:
+            raise ValueError("No terms for " + name)
     for path, text in sorted(texts.items()):
         number = unique.setdefault(text, len(unique) + 1)
         lines.append(f"  {path} [{number}]")

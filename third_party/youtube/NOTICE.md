@@ -29,8 +29,12 @@ a recording or use another person's work. See https://www.youtube.com/t/terms.
 
 Deno's dependency catalog covers the 1,047 registry packages pinned in the
 2.9.9 lockfile. This includes build-only and platform-specific crates.
-578 distinct texts are stored once. 108 archives had no matching notice file.
-Verify applicable attributions before distribution. See the upstream issue
+596 distinct texts are stored once. Of 108 archives without a standalone
+notice, 63 now include notices from the repository at the crate revision.
+For 45 others the catalog supplies SPDX license terms and available author
+metadata and copyright statements. Verify the original attributions for
+these entries before distribution. Search for /spdx/license-list-data/ in
+the catalog to locate them. See the upstream issue
 https://github.com/denoland/deno/issues/13515. Additional texts accompany
 V8 15.8.62.23, TypeScript 6.0.3, the Node declarations and Undici.
 
@@ -38,8 +42,11 @@ The separate EJS 0.9.0 solver uses the Unlicense. The archive includes its
 tagged source, the Windows PyInstaller build recipe and CPython and OpenSSL
 sources matched to the observed helper binaries. The Mac build uses Python
 3.15.2 and OpenSSL 3.5.9. Windows and Linux use Python 3.14.11 and OpenSSL
-3.5.10. Check the build environments, patches, native dependencies of
-curl_cffi and embedded runtimes before relying on these archives.
+3.5.10. The archive includes curl-impersonate 2.3.1 and its patches, pinned
+by curl_cffi 0.17.0, plus nine sources matched against the superbuild SHA-256
+values. See curl-Notices.txt. Verify that the native libraries in each
+executable match these inputs and check the remaining interpreter libraries
+and build environments before relying on these archives.
 
 Windows installers include Microsoft's Evergreen WebView2 Runtime installer.
 Microsoft's separate terms apply to that runtime.

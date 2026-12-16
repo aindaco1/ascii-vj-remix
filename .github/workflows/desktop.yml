@@ -153,7 +153,7 @@ jobs:
         run: npm run ffmpeg:build-sidecar
 
       - name: Build and test self-contained YouTube candidate on Mac
-        if: env.YOUTUBE_CANDIDATE == 'true' && matrix.os == 'macos-26'
+        if: env.YOUTUBE_CANDIDATE == 'true' && runner.os == 'macOS'
         env:
           ASCILINE_CODESIGN_IDENTITY: '-'
           ASCILINE_ALLOW_ADHOC_LOCAL: '1'
@@ -166,6 +166,9 @@ jobs:
       - name: Build and test self-contained YouTube candidate on Windows
         shell: pwsh
         if: runner.os == 'Windows' && env.YOUTUBE_CANDIDATE == 'true'
+        env:
+          REMIX_INSTALL_TEST: '1'
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: |
           npm run licenses:sources
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -218,7 +221,10 @@ jobs:
           node scripts/stage_distribution_licenses.mjs
           npm run tauri -- bundle --config src-tauri/tauri.dev.conf.json --ci
           npm run check:distribution
-          if [[ "$YOUTUBE_CANDIDATE" == true ]]; then node scripts/test_youtube_package.mjs; fi
+          if [[ "$YOUTUBE_CANDIDATE" == true ]]; then
+            node scripts/test_youtube_package.mjs
+            bash scripts/test_youtube_linux_install.sh
+          fi
 
       - name: Upload unsigned Linux test packages
         # Retain inspection inputs after a later source/notice check fails.

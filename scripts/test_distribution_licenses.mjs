@@ -161,7 +161,15 @@ test("offline helper notices and platform-specific source pins are complete", as
     }
     const dependencies = await readFile(path.join(out, "YouTube-Deno-Dependencies.txt"), "utf8");
     assert.match(dependencies, /v8-158\.0\.0/);
+    assert.match(dependencies, /raw\.githubusercontent\.com\/rusticata\/asn1-rs\//);
+    assert.match(dependencies, /Copyright 2018-2025 the Deno authors/);
+    assert.match(dependencies, /spdx\/license-list-data\//);
+    const native = await readFile(path.join(out, "YouTube-curl-Notices.txt"), "utf8");
+    assert.match(native, /curl-impersonate-2\.3\.1\/LICENSE/);
     const pins = await sourceInputs();
+    for (const [name, [url]] of pins) {
+      if (name.startsWith("boringssl-") || name.startsWith("curl-")) assert(native.includes(url));
+    }
     const files = pins.map(([name, [,sha256]]) => ({path:"youtube/" + name, sha256}));
     await verifyHelperSources({files});
     await assert.rejects(verifyHelperSources({files:files.slice(1)}), /helper source/);

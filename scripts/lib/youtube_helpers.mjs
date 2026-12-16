@@ -50,6 +50,7 @@ export async function sourceInputs(platform = process.platform) {
   const runtime = platform === 'darwin' ? inputs.apple : inputs.x64;
   return [
     ...Object.entries(inputs.sources),
+    ...Object.entries(inputs.curl),
     ...Object.entries(runtime),
     ...python.map(p => [basename(p[0]), p])
   ];

@@ -1,6 +1,6 @@
 // Inspect the installer payload, then exercise the same Rust code that runs in the app.
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { strict as assert } from 'node:assert';
@@ -15,6 +15,10 @@ const mac = process.platform === 'darwin';
 const win = process.platform === 'win32';
 const run = (cmd, args, options) => execFileSync(cmd, args, { stdio: 'inherit', timeout: 300000, ...options });
 const manifest = JSON.parse(readFileSync('src-tauri/resources/licenses/manifest.json'));
+const install = process.env.REMIX_INSTALL_TEST === '1';
+if (install && process.env.RUNNER_ENVIRONMENT !== 'github-hosted') {
+  throw Error('Only install on disposable GitHub-hosted runners');
+}
 
 async function check(resources) {
   await verifyManifest(join(resources, 'licenses'), manifest);
@@ -36,6 +40,27 @@ async function check(resources) {
   });
 }
 
+// Real Windows installation also exercises installer actions, WebView detection
+// and permissions. Keep /D and _?= last and use a path without spaces for NSIS.
+async function installWindows(format, archive, dir) {
+  const nsis = format === 'nsis';
+  if (nsis) run(archive, ['/S', '/D=' + dir]);
+  else run('msiexec.exe', ['/i', archive, '/qn', '/norestart', 'INSTALLDIR=' + dir]);
+  const app = join(dir, 'ascii-vj-remix.exe');
+  try {
+    assert(existsSync(app), 'Missing installed application in ' + dir);
+    await check(join(dir, 'resources'));
+    run(process.execPath, ['scripts/smoke_native_output_perf.mjs'], {
+      env: { ...process.env, ASCILINE_SOURCE_APP: app, ASCILINE_INSTALLED_SMOKE: '1' }
+    });
+  } finally {
+    if (nsis) run(join(dir, 'uninstall.exe'), ['/S', '_?=' + dir]);
+    else run('msiexec.exe', ['/x', archive, '/qn', '/norestart']);
+  }
+  assert(!existsSync(app), 'Uninstall left the app in place');
+  console.log('Installed, played and uninstalled ' + format);
+}
+
 if (mac) {
   await check(join(target, 'youtube-dev/ASCII VJ Remix Dev.app/Contents/Resources/resources'));
 } else {
@@ -48,6 +73,10 @@ if (mac) {
     console.log('Testing ' + archive);
     const dir = mkdtempSync(join(tmpdir(), 'remix-'));
     try {
+      if (win && install) {
+        await installWindows(format, archive, dir);
+        continue;
+      }
       if (format === 'appimage') await extractVerifiedAppImage(root, archive, dir);
       if (format === 'deb') run('dpkg-deb', ['-x', archive, dir]);
       if (format === 'rpm') run('bsdtar', ['-xf', archive, '-C', dir]);
