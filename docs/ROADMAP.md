@@ -39,8 +39,9 @@ work and release history belong in the [Changelog](../CHANGELOG.md).
   and surface an actionable error when a download times out. The
   [1.3.4 acceptance check](releases/RELEASE_1.3.4.md) covers an interrupted
   transfer and a successful throttled retry on macOS.
-- Decide whether Windows releases need a fixed WebView2 runtime for offline
-  installation.
+- Test the bundled Evergreen WebView2 offline installer on a clean Windows
+  machine that lacks WebView2. Measure Pop Out startup on physical GPUs
+  against the [hosted results](releases/RELEASE_1.4.0.md#published-packages-and-updates).
 
 ## Native Video Release Acceptance
 

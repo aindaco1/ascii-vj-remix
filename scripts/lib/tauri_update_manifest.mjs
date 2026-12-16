@@ -47,6 +47,9 @@ async function walkFiles(root) {
     for (const entry of entries) {
       const filePath = path.join(current, entry.name);
       if (entry.isDirectory()) {
+        // The installer and updater contain the entire Mac app. Its nested
+        // resources can have release file extensions of their own.
+        if (/\.app$/i.test(entry.name)) continue;
         await walk(filePath);
       } else if (entry.isFile()) {
         out.push(filePath);

@@ -1,5 +1,6 @@
 # 1.4.0 interactive 3D and playback
 
+[Published December 16, 2026](https://github.com/aindaco1/ascii-vj-remix/releases/tag/v1.4.0).
 See the [changelog](../../CHANGELOG.md) and the
 [user guide](../USER_GUIDE.md#interactive-3d-cells) for controls.
 
@@ -102,17 +103,36 @@ Debian and RPM package metadata now declare the audio runtime. Installer
 tests check the installed application for missing libraries and exercise
 the bundled tools with an empty command search path.
 
-## Release checks
+## Published packages and updates
 
-[Desktop CI](../../.github/workflows/desktop.yml) exercises the queue and
-native Pop Out on the release branch. Windows tests both the default MSI
-installation and a custom NSIS path. Linux covers AppImage, Debian and RPM
-packages. Windows installers remain unsigned previews. Updater signatures
-are independent of Windows code signing.
+The [release PR](https://github.com/aindaco1/ascii-vj-remix/pull/64) and
+[merged commit](https://github.com/aindaco1/ascii-vj-remix/actions/runs/49731298144)
+had identical trees and passed all four Desktop jobs. In the
+[final PR run](https://github.com/aindaco1/ascii-vj-remix/actions/runs/49721160551),
+Windows Pop Out reached the first frame in 1,063 ms from an MSI installation
+and 744 ms from NSIS. Reopening took 331 and 380 ms. The AppImage, Debian
+and RPM packages passed offline playback checks. Clean Ubuntu and Fedora
+installs resolved the bundled tools without a system search path.
 
-Use the [release workflow](../RELEASING.md#release-workflow) for production
-signing, notarization and checks against published downloads. Confirm
-the tag, source archives and the update from 1.3.4 in the workflow results.
+All 15 [production jobs](https://github.com/aindaco1/ascii-vj-remix/actions/runs/49733710505)
+passed after a retry recovered the pinned Ubuntu ICU source. The Mac,
+Windows and Linux tests downloaded the public release and updated from
+1.3.4. Windows installers remain unsigned previews.
+
+Independent downloads matched the [sizes and SHA-256 digests](evidence/1.4.0-publication.json)
+for all 22 public files. All four source archives matched their manifests.
+The public feed contained nine platform entries and six signed packages.
+Each signature verified against the app's updater key. A redundant standalone
+copy of the Mac helper's internal Python ZIP was removed from the release
+after a byte comparison with the signed app. All installer and updater
+files retained their original hashes.
+
+A disposable copy of 1.3.4 on Apple silicon downloaded and installed
+157,873,112 bytes through the public feed. Gatekeeper accepted the updated
+app. Its designated requirement matched the notarized DMG. The installed
+queue passed the offline media test. Pop Out requires an active display
+on this Mac. The display link was unavailable while the display slept,
+then both openings passed after wake and again on a repeat run.
 
 ## Rollback
 
