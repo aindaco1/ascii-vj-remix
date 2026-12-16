@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import path from "node:path";
 import os from "node:os";
 import { fileURLToPath } from "node:url";
-import { verifyHelperSources } from "./lib/youtube_helpers.mjs";
+import { helperFiles, verifyHelperSources } from "./lib/youtube_helpers.mjs";
 import { tauriTargetDir } from "./lib/tauri_target_dir.mjs";
 import { withMountedMacosDmg } from "./lib/macos_dmg.mjs";
 import { extractVerifiedAppImage, isElf, separatelyCoveredElf } from "./lib/appimage_provenance.mjs";
@@ -64,7 +64,7 @@ try {
     if (index === 0) await verifyHelperSources(snapshot);
   }
   console.log(
-    "Source archive hashes and release identity verified. See YouTube-NOTICE.md for outstanding review.",
+    "Source archive hashes and release identity verified. See YouTube-NOTICE.md for component details.",
   );
   if (!process.argv.includes("--sources-only")) {
     const bundle = path.join(tauriTargetDir(root), profile, "bundle");
@@ -85,8 +85,7 @@ try {
     if (process.env.ASCILINE_YOUTUBE_RELEASE === "1") {
       const dir = path.join(root, "src-tauri/resources/youtube");
       const staged = await regularFiles(dir);
-      const suffix = process.platform === "win32" ? ".exe" : "";
-      for (const name of ["versions.json", "yt-dlp" + suffix, "deno" + suffix]) {
+      for (const name of helperFiles) {
         if (!staged.includes(path.join(dir, name))) throw Error("Missing helper " + name);
       }
       for (const file of staged) {

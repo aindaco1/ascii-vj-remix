@@ -128,11 +128,14 @@ preparation request alone does not call for merging, tagging or dispatching the
 publishing workflow. Record public signing, installer and updater evidence only
 after those stages actually run.
 
-For the [held 1.4.0 candidate](releases/RELEASE_1.4.0.md#publication-hold),
-the version checker blocks GitHub release outputs while keeping local version
-validation available. The draft branch tests bundled installers on the
-runners with installer uploads disabled. The production identity omits the
-helpers. Source archive integrity checks alone cannot establish clearance.
+Release branches exercise the [bundled queue](releases/RELEASE_1.4.0.md#bundled-youtube-queue)
+on disposable CI runners. Installer uploads stay disabled during these tests.
+Keep `ASCILINE_YOUTUBE_RELEASE=1` set for both the production Rust build and
+packaging. Verify the platform source archives alongside the installers.
+When updating Windows Python, verify the signed MSYS2 binary and source
+packages, compare the PKGBUILD digest with each package's .BUILDINFO,
+then update the file inventory, hashes and licenses together. Keep the
+Windows system CRT out of the bundle.
 
 To refresh the Deno notice catalog, extract the pinned Deno archive and run
 `python3 scripts/collect_deno_notices.py PATH_TO_Cargo.lock CACHE_DIR third_party/youtube/Deno-Dependencies.txt.gz`

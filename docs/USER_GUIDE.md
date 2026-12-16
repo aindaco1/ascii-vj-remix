@@ -15,7 +15,7 @@ Start with the [install guide](../README.md#install-guide) and
 - Built-in H.264/MP4 Demo Video on macOS and Windows, with a matching VP8/WebM
   asset selected on clean Linux installations.
 - User-selected local image and video files.
-- [YouTube queue](#youtube-queue) in the internal desktop candidates.
+- [YouTube queue](#youtube-queue) in desktop releases.
 - MKV selection support in the desktop file picker. If the platform webview
   cannot decode the built-in demo or a selected video, the desktop app retries
   it through the bundled FFmpeg path. Target FPS controls rendering speed.
@@ -45,12 +45,11 @@ case and retains its volume controls.
 Open **Source → YouTube**, paste a link and choose **Load and play**.
 Use only recordings you have permission to download and remix. Check
 [YouTube's terms](https://www.youtube.com/static?template=terms) for restrictions
-on automated access and downloads. The internal candidate packages for Apple
+on automated access and downloads. The desktop packages for Apple
 silicon, Windows x64 and Linux x64 include yt-dlp, its Python runtime, the
 JavaScript solver, Deno, FFmpeg and FFprobe. No extra helper install or
 first-run tool download is needed. The app still needs a supported operating
-system and an internet connection to load new recordings. The public 1.3.4
-app has no YouTube control.
+system and an internet connection to load new recordings.
 
 - A video, Short or youtu.be link loads one recording. A playlist link or
   watch link with `list=` loads the playlist. For a channel, use its
@@ -575,7 +574,7 @@ ASCII VJ Remix is designed to be local-first.
 - The packaged app does not download renderer assets, fonts, codecs, models, or
   media providers at runtime.
 - The standard desktop app uses the internet for the updater and reviewed
-  production crash reports. In the candidate build, loading a YouTube
+  production crash reports. Loading a YouTube
   link sends the requested IDs and normal connection information to YouTube
   and its media servers. The helper uses no browser cookies or account.
 - **Copy as ASCII text** writes a single plain-text frame to your system

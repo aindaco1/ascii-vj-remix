@@ -92,6 +92,10 @@
       [
         "https://raw.githubusercontent.com/spdx/license-list-data/cc4fe1ac462bd3ad3c81a07234baf7d9541ee871/text/MIT.txt",
         "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5"
+      ],
+      [
+        "https://raw.githubusercontent.com/rutrum/convert-case/637e1aec1717e3a4af07dff1c1dec7a4eb971b2a/LICENSE",
+        "aed7b1758e35afa0cd0fde059d61950747ca11cd0e5e169cb21c11608daed772"
       ]
     ],
     "cranelift-assembler-x64-0.117.2": [
@@ -210,6 +214,10 @@
       [
         "https://raw.githubusercontent.com/spdx/license-list-data/cc4fe1ac462bd3ad3c81a07234baf7d9541ee871/text/MIT.txt",
         "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5"
+      ],
+      [
+        "https://raw.githubusercontent.com/OpenByteDev/dlopen2/c1ca06007390d89e9adf2a4400176eba51ba9c28/LICENSE",
+        "39fa265207450e77c62e90c5594a06c085b655d8374c7ced4bf7894b6bd95dd2"
       ]
     ],
     "dlopen2-0.7.0": [
@@ -234,6 +242,10 @@
       [
         "https://raw.githubusercontent.com/spdx/license-list-data/cc4fe1ac462bd3ad3c81a07234baf7d9541ee871/text/MIT.txt",
         "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5"
+      ],
+      [
+        "https://raw.githubusercontent.com/Orange-OpenSource/fqdn/3c6e2089ef5d7303998bfc219a6b9f2de68c1824/LICENSE.txt",
+        "2ad0241db3e8f3f9f63477a968c6574209022e7183aa334bbcf8faf30b8e0cd7"
       ]
     ],
     "from_variant-3.0.0": [
@@ -430,8 +442,8 @@
     ],
     "rsqlite-vfs-0.1.1": [
       [
-        "https://raw.githubusercontent.com/spdx/license-list-data/cc4fe1ac462bd3ad3c81a07234baf7d9541ee871/text/MIT.txt",
-        "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5"
+        "https://raw.githubusercontent.com/Spxg/sqlite-wasm-rs/1bb309784f25c401ddf95131dcde4c4cdad7aee7/LICENSE",
+        "e1c1975c3474cce31722836f101a40ffaf1cc784e4d2f38ce3e77b9712934e78"
       ]
     ],
     "rustls-tokio-stream-0.8.0": [
@@ -616,12 +628,20 @@
       [
         "https://raw.githubusercontent.com/spdx/license-list-data/cc4fe1ac462bd3ad3c81a07234baf7d9541ee871/text/MIT.txt",
         "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5"
+      ],
+      [
+        "https://raw.githubusercontent.com/dsherret/sys_traits/102becdc81c7020675cf2c273c71559fde46854a/LICENSE",
+        "429efaf45c4004a7e0b589b1938755dad03ad649a813bd7305457d3f8ee8035f"
       ]
     ],
     "sys_traits_macros-0.1.0": [
       [
         "https://raw.githubusercontent.com/spdx/license-list-data/cc4fe1ac462bd3ad3c81a07234baf7d9541ee871/text/MIT.txt",
         "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5"
+      ],
+      [
+        "https://raw.githubusercontent.com/dsherret/sys_traits/102becdc81c7020675cf2c273c71559fde46854a/LICENSE",
+        "429efaf45c4004a7e0b589b1938755dad03ad649a813bd7305457d3f8ee8035f"
       ]
     ],
     "testing_macros-1.0.2": [

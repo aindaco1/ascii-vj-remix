@@ -14,8 +14,8 @@ jobs:
     name: ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     env:
-      # The held 1.4 review builds stay on the runner. Never upload installers.
-      YOUTUBE_CANDIDATE: ${{ github.event_name == 'pull_request' && github.head_ref == 'release/1.4.0' }}
+      # Keep release rehearsal installers on the runner.
+      YOUTUBE_CANDIDATE: ${{ github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/') }}
     strategy:
       fail-fast: false
       matrix:

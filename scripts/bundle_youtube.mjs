@@ -1,4 +1,4 @@
-// Dev builds run locally. The held release workflow stages the same pinned
+// Dev builds run locally. The release workflow stages the same pinned
 // programs before Tauri seals the app, installers and updater archives.
 import { execFileSync } from 'node:child_process';
 import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -11,7 +11,7 @@ const os = process.platform;
 const release = process.argv.includes('--stage-release');
 if (release !== (process.env.ASCILINE_YOUTUBE_RELEASE === '1')) throw Error('Mismatched YouTube build mode');
 const mac = os === 'darwin', win = os === 'win32';
-if (!inputs.yt[os] || process.arch !== (mac ? 'arm64' : 'x64')) throw Error('Unsupported YouTube candidate target');
+if (!inputs.yt[os] || process.arch !== (mac ? 'arm64' : 'x64')) throw Error('Unsupported YouTube target');
 const root = tauriTargetDir(process.cwd());
 const output = join(root, 'youtube-dev');
 const yt = inputs.yt.version, deno = inputs.deno.version;
@@ -32,9 +32,11 @@ if (mac) {
   for (const archive of [binary, runtime]) run('/usr/bin/ditto', ['-xk', archive, stage]);
   signMac();
 } else {
-  const dest = join(stage, win ? 'yt-dlp.exe' : 'yt-dlp');
+  const dest = join(stage, win ? 'yt-dlp.pyz' : 'yt-dlp');
   copyFileSync(binary, dest);
   if (win) {
+    const { stageWindowsPython } = await import('./lib/windows_python.mjs');
+    await stageWindowsPython(stage);
     run(join(process.env.SystemRoot, 'System32/tar.exe'), ['-xf', runtime, '-C', stage, 'deno.exe']);
   } else {
     run('unzip', ['-q', runtime, 'deno', '-d', stage]);

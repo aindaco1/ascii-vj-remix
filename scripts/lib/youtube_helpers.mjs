@@ -46,6 +46,9 @@ export async function pinnedFile([url, hash]) {
 }
 
 export const noticeNames = ['NOTICE.md', ...Object.keys(inputs.notices)];
+export const helperFiles = process.platform === 'win32'
+  ? ['versions.json', 'bin/python.exe', 'lib/python314.zip', 'yt-dlp.pyz', 'deno.exe']
+  : ['versions.json', 'yt-dlp', 'deno'];
 
 export async function helperNotices(out) {
   for (const name of noticeNames) {
@@ -65,6 +68,13 @@ export async function sourceInputs(platform = process.platform) {
   const lock = await readFile(join(folder, 'python-sources.json'));
   if (sha256(lock) !== inputs.pythonSourceSha256) throw Error('Changed helper source inventory');
   const python = JSON.parse(lock);
+  // Windows uses the Python zipapp, certifi and the MSYS2 UCRT64 interpreter.
+  // The other platforms use the upstream PyInstaller builds.
+  if (platform === 'win32') return [
+    ...Object.entries(inputs.sources),
+    ...Object.entries(inputs.native.win32),
+    ...python.filter(([url]) => basename(url).startsWith('certifi-')).map(p => [basename(p[0]), p])
+  ];
   const runtime = platform === 'darwin' ? inputs.apple : inputs.x64;
   return [
     ...Object.entries(inputs.sources),

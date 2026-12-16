@@ -7,7 +7,7 @@ import { strict as assert } from 'node:assert';
 import { tauriTargetDir } from './lib/tauri_target_dir.mjs';
 import { extractVerifiedAppImage } from './lib/appimage_provenance.mjs';
 import { verifyManifest, sha256 } from './lib/distribution_licenses.mjs';
-import { noticeNames } from './lib/youtube_helpers.mjs';
+import { helperFiles, noticeNames } from './lib/youtube_helpers.mjs';
 
 const root = process.cwd();
 const target = tauriTargetDir(root);
@@ -29,8 +29,12 @@ async function check(resources) {
   if (!mac) {
     const product = process.env.ASCILINE_YOUTUBE_RELEASE === '1' ? 'ascii-vj-remix' : 'ascii-vj-remix-dev';
     const dir = win ? join(resources, 'youtube') : join(resources, '../../../libexec', product, 'youtube');
-    for (const name of ['yt-dlp', 'deno', 'versions.json']) {
-      const file = name + (win && name !== 'versions.json' ? '.exe' : '');
+    if (win) {
+      const { verifyWindowsPython } = await import('./lib/windows_python.mjs');
+      verifyWindowsPython(dir);
+      assert(!existsSync(join(dir, 'yt-dlp.exe')), 'Unexpected standalone Windows downloader');
+    }
+    for (const file of helperFiles) {
       assert.equal(sha256(readFileSync(join(dir, file))),
         sha256(readFileSync(join('src-tauri/resources/youtube', file))), 'Modified helper: ' + file);
     }

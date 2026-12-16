@@ -75,7 +75,9 @@ as for a normal desktop build. Run `npm run licenses:sources` followed by
 `npm run bundle:youtube:dev`. The [packager](../scripts/bundle_youtube.mjs)
 checks pinned inputs, builds the isolated Dev identity and runs a local
 playlist and sound test against each extracted payload. The Windows build
-uses the WebView2 offline installer. Linux requires the usual AppImage
+uses the WebView2 offline installer and stages an isolated MSYS2 UCRT64
+Python interpreter for the upstream yt-dlp zip application. See
+[the staging script](../scripts/lib/windows_python.mjs). Linux requires the usual AppImage
 runtime preparation plus unzip and bsdtar on the build host.
 
 On Mac, use an Apple Development signing identity. Only Deno gets JIT.
@@ -85,9 +87,9 @@ helpers are under `resources/youtube` on Mac and Windows. Linux uses
 `usr/libexec/ascii-vj-remix-dev/youtube` so the AppImage tooling does not
 rewrite them. All three put notices in `resources/licenses`. Quit other Dev instances first because they
 share preferences and cache. Ordinary builds omit the queue helpers.
-See the [publication hold](releases/RELEASE_1.4.0.md#publication-hold).
+See [component sources and notices](../third_party/youtube/NOTICE.md).
 
-The held release workflow sets `ASCILINE_YOUTUBE_RELEASE=1` for both the
+The release workflow sets `ASCILINE_YOUTUBE_RELEASE=1` for both the
 Rust build and packaging. Production Linux helpers have a separate path,
 `usr/libexec/ascii-vj-remix/youtube`. The Mac build signs the Python
 framework and nested binaries before Tauri copies them into the app.

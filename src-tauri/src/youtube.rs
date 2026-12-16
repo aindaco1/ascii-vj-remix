@@ -115,7 +115,15 @@ impl Tools {
         #[cfg(not(target_os = "linux"))]
         let dir = root.join("youtube");
         let bin = root.join(format!("ffmpeg/{OS}-{ARCH}/bin"));
-        let yt = dir.join(format!("yt-dlp{EXE_SUFFIX}"));
+        #[cfg(windows)]
+        let yt = {
+            if !dir.join("yt-dlp.pyz").is_file() || !dir.join("lib/python314.zip").is_file() {
+                return None;
+            }
+            dir.join("bin/python.exe")
+        };
+        #[cfg(not(windows))]
+        let yt = dir.join("yt-dlp");
         let deno = dir.join(format!("deno{EXE_SUFFIX}"));
         let media = FfmpegBinaries::with_paths(
             bin.join(format!("ffmpeg{EXE_SUFFIX}")),
@@ -134,6 +142,11 @@ impl Tools {
     fn command(&self) -> Command {
         let mut cmd = sidecar_command(&self.yt);
         cmd.env_clear().env("PATH", "");
+        // Only the bundled standard library and archive are importable.
+        // Ignore user site packages and never write bytecode in Program Files.
+        #[cfg(windows)]
+        cmd.args(["-ISB", "-X", "utf8"])
+            .arg(self.deno.with_file_name("yt-dlp.pyz"));
         #[cfg(windows)]
         for name in ["SystemRoot", "TEMP", "TMP"] {
             if let Some(value) = std::env::var_os(name) {

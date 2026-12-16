@@ -1,36 +1,25 @@
 # 1.4.0 interactive 3D and playback
 
-**Unreleased candidate, December 15, 2026.** The published version remains
-[1.3.4](RELEASE_1.3.4.md). The [changelog](../../CHANGELOG.md) and
-[user guide](../USER_GUIDE.md#interactive-3d-cells) cover the new controls.
+See the [changelog](../../CHANGELOG.md) and the
+[user guide](../USER_GUIDE.md#interactive-3d-cells) for controls.
 
-## Publication hold
+## Bundled YouTube queue
 
-Keep the release PR in draft. The release-version check refuses to emit
-GitHub tag and deployment outputs for 1.4.0. Remove that hold only after
-all of the following have been recorded for the candidate.
+The [YouTube queue](../USER_GUIDE.md#youtube-queue) accepts a video,
+playlist or channel link, prepares one upcoming clip and reuses the
+local media pipeline. All three packages include yt-dlp, Deno and the
+solver, FFmpeg and FFprobe. Windows uses an isolated MinGW Python runtime
+and the yt-dlp zip application. The other platforms use the upstream
+PyInstaller builds. See [component sources and notices](../../third_party/youtube/NOTICE.md).
 
-- Confirm permission for automated retrieval and use under
-  [YouTube’s terms](https://www.youtube.com/static?template=terms), including
-  any applicable rights-holder permissions. Do not rely on clip ownership alone.
-- Close the [helper redistribution review](../../third_party/youtube/NOTICE.md),
-  including the precise embedded interpreter, native libraries, build inputs,
-  solver components and Deno dependencies. Verify complete corresponding
-  source and notices beside every deliverable.
-- Validate the installed app on clean Apple silicon, Windows x64 and Linux x64
-  machines without installing extra tools or codecs. Include authorized live
-  links, audio, pause/resume, queue advance, cancellation and Pop Out.
-- Verify the final signed assets, notarization, clean installs and updates
-  from 1.3.4. Confirm production identifiers and updater feeds separately
-  from Dev and temporary-key results.
+Only use the queue when [YouTube's terms](https://www.youtube.com/static?template=terms)
+permit automated access and downloads and you have the necessary rights
+to use the recording. Bundling the tools confers no service permissions.
+Live playback was checked manually by the maintainer before the Windows
+interpreter change. Installer tests use offline fixtures, including
+audio and playlist data. They cannot establish service availability.
 
-## Bundled YouTube candidates
-
-This branch replaces the original Studio handoff with an experimental
-[YouTube queue](../USER_GUIDE.md#youtube-queue). It bundles yt-dlp and Deno,
-prepares one upcoming clip and reuses the local media pipeline. The held
-release workflow stages the tools before packaging and checks their hashes
-in the installers and updater archives. No public build includes the queue.
+## Validation
 
 The private Apple silicon rehearsal used the production app identifier,
 Developer ID signing and a temporary updater key. Both the mounted DMG and
@@ -60,7 +49,7 @@ informed independent implementations of clip draining, [glyph copy](https://gith
 and [3D interaction](https://github.com/YusufB5/ASCILINE/pull/86). This
 candidate keeps Remix's existing license, renderers, preset catalog and
 offline playback. The original Studio export experiment has been superseded
-by the bundled Dev queue above.
+by the bundled queue above.
 
 ## Original candidate evidence
 
@@ -101,20 +90,20 @@ Debian and RPM package metadata now declare the audio runtime. Installer
 tests check the installed application for missing libraries and exercise
 the bundled tools with an empty command search path.
 
-## Before publishing
+## Release checks
 
-- Verify Desktop CI on the candidate, including Windows and Linux installer
-  packages. Check physical clipboard behavior, touch gestures and the selected
-  source workflow separately. Device and platform follow-ups remain on the
-  [roadmap](../ROADMAP.md#distribution-and-platform-validation).
-- Keep the branch in draft pending release approval. Once the hold is removed, merging the version
-  change triggers [automatic publication](../RELEASING.md#release-workflow).
-  Verify the final tag, signing, notarization, notices, sources, downloads,
-  manifests and 1.3.4 → 1.4.0 updates against published assets. Windows
-  installers retain unsigned-preview status.
+[Desktop CI](../../.github/workflows/desktop.yml) exercises the queue and
+native Pop Out on the release branch. Windows tests both the default MSI
+installation and a custom NSIS path. Linux covers AppImage, Debian and RPM
+packages. Windows installers remain unsigned previews. Updater signatures
+are independent of Windows code signing.
+
+Use the [release workflow](../RELEASING.md#release-workflow) for production
+signing, notarization and checks against published downloads. Confirm
+the tag, source archives and the update from 1.3.4 in the workflow results.
 
 ## Rollback
 
 Turn 3D touch off to restore normal presentation immediately. To revert the
-candidate, quit Dev and launch the installed 1.3.4 app. Presets need no
+release, quit Remix and reinstall [1.3.4](RELEASE_1.3.4.md). Presets need no
 migration.

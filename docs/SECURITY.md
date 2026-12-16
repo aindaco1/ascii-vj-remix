@@ -13,7 +13,7 @@ FFmpeg sidecars, signed update artifacts, and reviewed/sanitized crash reports.
 - Do not add CDNs, hosted fonts, hosted codecs, telemetry, hosted renderers, or
   runtime dependency downloads.
 - Standard builds use the internet for updates and production crash reports.
-  The optional YouTube candidate package can also fetch recordings on request.
+  The YouTube queue can also fetch recordings on request.
   Explicitly enabled NDI uses the LAN.
 - Keep media and audio analysis local unless the user enables video sharing.
 - Require explicit user selection before reading a local file.
@@ -39,7 +39,7 @@ FFmpeg sidecars, signed update artifacts, and reviewed/sanitized crash reports.
 | System/display audio | Browser display audio when present; native desktop providers where available | Medium | Platform permissions vary. Do not broaden capture beyond feature needs. |
 | Presets/settings | Local browser storage, IndexedDB, imported/exported JSON | Low to Medium | User-authored data. Validate imports before applying. |
 | Copy as ASCII text | Explicit WebView plain-text write | Low | One glyph grid per action. No clipboard read permission or background capture. Exclude text from reports. |
-| YouTube candidate | Main-window-only `youtube_media` command | High | The app must match its compile-time identity and have all helpers in its own package. Rust validates typed identities, constructs YouTube URLs and fixes all arguments. No browser credentials, user config, remote helper updates or new webview origins. The helper contacts external servers and processes untrusted media. |
+| YouTube queue | Main-window-only `youtube_media` command | High | The app must match its compile-time identity and have all helpers in its own package. Rust validates typed identities, constructs YouTube URLs and fixes all arguments. No browser credentials, user config, remote helper updates or new webview origins. The helper contacts external servers and processes untrusted media. |
 | Screenshots | Main-window-only Rust Desktop writer | Medium | Accepts only bounded PNG bytes, creates a unique file, and returns no path. No broad filesystem scope or save dialog. |
 | Output window | Tauri output window with minimal permissions | Medium | Must not expose media selection, filesystem, updater, or broad command APIs. |
 | Tauri commands | `src-tauri/src/lib.rs` plus capability files | High | Treat every command as a security boundary. Validate inputs in Rust. |
@@ -222,7 +222,7 @@ expanded into a general log-upload path.
 
 ## Local Media and File Access
 
-The optional YouTube candidate package uses a single cancellable worker. It stages
+The YouTube queue uses a single cancellable worker. It stages
 downloads in a private directory under the app cache, probes each completed
 MP4 and registers it through the regular media registry. Cache eviction
 protects the current and upcoming clips. Completed files include video IDs
@@ -232,7 +232,9 @@ registered cache IDs and unsigned chunk indexes. It uses the packaged FFmpeg
 to return at most four seconds of stereo PCM per read. Reading sound cannot
 cancel a preload. Helper commands clear the inherited search path, ignore
 plugins and local configuration and disable remote solver downloads.
-Review helper updates, service terms and redistribution before public use.
+On Windows Python runs in isolated mode with site initialization and
+bytecode writes disabled. Windows DLLs are checked against the package
+inventory before bundling and after installation.
 
 Custom files must stay behind explicit user selection.
 

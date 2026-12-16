@@ -204,12 +204,19 @@ test("offline helper notices and platform-specific source pins are complete", as
     for (const name of ["openssl-4.1.1.tar.gz", "libffi-3.4.6.tar.gz"]) {
       assert(wheels.includes(linux.get(name)[0]));
     }
-    const crates = [...linux.keys()].filter(name => name.endsWith(".crate"));
+    const deno = [...windows.keys()].filter(name => name.endsWith(".crate"));
+    assert.equal(deno.length, 44);
+    for (const name of deno) {
+      assert(dependencies.includes(name.slice(0, -6) + " | "));
+      assert.deepEqual(apple.get(name), windows.get(name));
+      assert.deepEqual(linux.get(name), windows.get(name));
+    }
+    const crates = [...linux.keys()].filter(name => name.endsWith(".crate") && !apple.has(name));
     assert.equal(crates.length, 33);
     for (const name of crates) assert(wheels.includes(name.slice(0, -6) + " | "));
     for (const component of ["CPython.tar.xz", "OpenSSL.tar.gz"]) {
       assert.notEqual(apple.get(component)[1], linux.get(component)[1]);
-      assert.deepEqual(windows.get(component), linux.get(component));
+      assert(!windows.has(component));
     }
     const inventory = await readFile("third_party/youtube/linux-runtime.tsv", "utf8");
     const entries = inventory.trim().split("\n").slice(1);
@@ -221,7 +228,23 @@ test("offline helper notices and platform-specific source pins are complete", as
       assert(linux.has(source), "Missing Linux source for " + imagePath);
     }
     assert(apple.has("sqlite-autoconf-3530400.tar.gz"));
-    assert(windows.has("python-deps-sqlite-3.50.4.0.tar.gz"));
+    const { windowsPackages } = await import("./lib/windows_python.mjs");
+    const packages = Object.values(windowsPackages());
+    const runtime = await readFile(path.join(out, "YouTube-Windows-Python-Licenses.txt"), "utf8");
+    const winFiles = new Set(packages.flatMap(p => p.files));
+    const ledger = await readFile("third_party/youtube/windows-runtime.tsv", "utf8");
+    for (const pkg of packages) {
+      assert(windows.has(pkg.source));
+      assert(runtime.includes(pkg.package[0]));
+    }
+    for (const entry of ledger.trim().split("\n").slice(1)) {
+      const [file, digest, source] = entry.split("\t");
+      assert(winFiles.delete(file) && windows.has(source.trim()));
+      assert.match(digest, /^[0-9a-f]{64}$/);
+      assert.doesNotMatch(file, /(?:vcruntime|msvcp|ucrtbase|api-ms-win-)/i);
+    }
+    assert.equal(winFiles.size, 0);
+    assert(windows.has("certifi-2026.11.20.tar.gz"));
     assert(!apple.has("manylinux-shared.tar.gz") && !windows.has("manylinux-shared.tar.gz"));
   } finally {
     await rm(out, {recursive:true, force:true});

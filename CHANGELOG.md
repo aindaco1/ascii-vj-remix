@@ -1,13 +1,13 @@
 # Changelog
 
-## [1.4.0] - Unreleased
+## [1.4.0] - 2026-12-16
 
 - Turn on **3D touch** under Space / Motion. Orbit, pan and zoom a grid of
   brightness-driven columns or floating tiles. Trigger Hole, Bump, Repel,
   Ripple, Blast and Melt in the preview or from the keyboard.
 - **Copy as ASCII text** copies one glyph frame with Unicode, spaces and line
   breaks. If clipboard access fails, copy the selected text in the dialog.
-- In the bundled YouTube candidate packages, paste a YouTube video, playlist
+- Paste a YouTube video, playlist
   or channel link into **Source → YouTube**. Play a local copy while Remix
   prepares the next clip. A moving bar indicates loading. The queue starts
   with sound enabled and remembers mute for the session. If the browser

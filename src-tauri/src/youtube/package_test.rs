@@ -80,20 +80,33 @@ fn packaged_youtube_offline() {
     } else {
         "x64"
     };
-    for (file, prefix) in [
-        ("CPython.tar.xz", "Python "),
-        ("OpenSSL.tar.gz", "OpenSSL "),
+    for (file, prefix, package) in [
+        ("CPython.tar.xz", "Python ", "mingw-w64-python-"),
+        ("OpenSSL.tar.gz", "OpenSSL ", "mingw-w64-openssl-"),
     ] {
-        let url = pins[runtime][file][0].as_str().unwrap();
-        let version = url
-            .rsplit('/')
-            .next()
-            .unwrap()
-            .trim_start_matches("openssl-")
-            .trim_start_matches("Python-")
-            .split(".tar.")
-            .next()
-            .unwrap();
+        let version = if cfg!(windows) {
+            pins["native"]["win32"]
+                .as_object()
+                .unwrap()
+                .keys()
+                .find_map(|key| key.strip_prefix(package))
+                .unwrap()
+                .split('-')
+                .next()
+                .unwrap()
+        } else {
+            pins[runtime][file][0]
+                .as_str()
+                .unwrap()
+                .rsplit('/')
+                .next()
+                .unwrap()
+                .trim_start_matches("openssl-")
+                .trim_start_matches("Python-")
+                .split(".tar.")
+                .next()
+                .unwrap()
+        };
         assert!(
             log.contains(&format!("{prefix}{version}")),
             "Mismatched {file}: {log}"

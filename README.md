@@ -8,18 +8,12 @@ The app is built for VJ-style experimentation: pick a source, choose a preset,
 push the renderer hard, pop the output onto another display, and keep tuning
 the look live while the media keeps running.
 
-The [1.4.0 candidate](docs/releases/RELEASE_1.4.0.md) adds
+[Version 1.4.0](docs/releases/RELEASE_1.4.0.md) adds
 [interactive 3D cells](docs/USER_GUIDE.md#interactive-3d-cells), Copy as ASCII
-text and smoother clip endings. The [YouTube candidate packages](docs/USER_GUIDE.md#youtube-queue)
-target Apple silicon, Windows x64 and Linux x64. They include the playback
-tools for video, playlist and channel links. Publication remains on hold.
-
-The current published version is **1.3.4 — Preview Recovery**.
-If a WebGPU preview stalls, the app can recover while keeping the current
-source, playback, preset and backend preference. This release also updates
-the bundled NDI runtime to 6.4.0. This free release keeps the public updater
-and offline rendering. See the
-[release record](docs/releases/RELEASE_1.3.4.md) for download and updater evidence.
+text, playback controls and smoother clip endings. The
+[YouTube queue](docs/USER_GUIDE.md#youtube-queue) accepts video, playlist
+and channel links. Apple silicon, Windows x64 and Linux x64 packages
+include the playback tools. Local rendering still works offline.
 
 Published artifacts are listed in
 [GitHub Releases](https://github.com/aindaco1/ascii-vj-remix/releases); version-specific
@@ -84,7 +78,7 @@ Media and audio analysis stay local unless you enable a video output. NDI sends
 video over the LAN; Syphon shares it with apps on the same Mac. Sharing starts
 off on launch. The app bundles its runtime assets; intentional internet paths
 are signed updater checks/downloads and production-only reviewed, sanitized
-crash reports. The optional YouTube candidate build also contacts YouTube when
+crash reports. The queue contacts YouTube when
 you load a link and downloads the current and next clips for local playback. See
 [privacy and offline behavior](docs/USER_GUIDE.md#privacy-and-offline-behavior).
 

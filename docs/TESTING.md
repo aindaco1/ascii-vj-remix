@@ -286,13 +286,18 @@ system-audio capture and Windows/Linux hardware remain separate manual checks.
   tracks, FFmpeg merge, FFprobe inspection and non-silent PCM output.
   `npm run test:media-source-policy` and `npm run test:rust` check identities,
   inventory, cancellation and cache limits.
-- In the [optional package](CONTRIBUTORS.md#optional-youtube-dev-package),
+- In a release or the [optional Dev package](CONTRIBUTORS.md#optional-youtube-dev-package),
   separately check an authorized video, playlist and channel. Confirm the
   current clip continues while the next loads. Disconnect after **Next ready**
   and advance. Confirm audio plays once. Pause with Pop Out open, wait at
   least two seconds and resume. Check wide and portrait frames on a display
   with a different aspect ratio. Switch to Demo Image and clear the cache.
-  Check a standard build hides the YouTube control.
+  Check a build without helpers hides the YouTube control.
+- On Windows, compare the first presentation and reopen in
+  `NativeOutputStartup` logs for the same installer and runner class.
+  Separate pipeline setup from time spent waiting for the first frame.
+  Run `npm run test:rust -- native_gpu_ -- --ignored --nocapture` or
+  the Windows Desktop workflow for GPU readback across mode changes.
 - `npm run smoke:ascii-copy` checks real glyphs against controlled clipboard
   outcomes. `npm run smoke:touch` compares resting, active and recovered
   pixels on WebGL2, offscreen WebGPU and Canvas, plus mouse and keyboard input.
