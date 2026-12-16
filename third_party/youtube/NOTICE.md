@@ -74,6 +74,10 @@ See yt-dlp-THIRD_PARTY_LICENSES.txt and yt-dlp-cryptography-LICENSE.txt.
   library hashes and source filenames. The archive includes the manylinux
   recipe, eight CentOS source RPMs and the Python, SQLite, mpdecimal,
   Zstandard and OpenSSL inputs. See yt-dlp-manylinux-LICENSE.txt.
+  The cryptography 51.0.1 wheel embeds a separate OpenSSL 4.1.1. The Linux
+  CFFI 2.1.1 build links libffi 3.4.6 statically. The Linux archive includes
+  both sources, the two wheel workflows and all 33 registry packages from
+  the cryptography Cargo.lock. See yt-dlp-Linux-Wheels.txt for notices.
 * On Windows, the source archive includes CPython's PCbuild dependencies
   from python/cpython-source-deps. SQLite 3.50.4 matches the DLL.
   The upstream executable also contains Microsoft Visual C++ runtime and

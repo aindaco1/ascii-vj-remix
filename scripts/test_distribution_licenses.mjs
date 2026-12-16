@@ -200,6 +200,13 @@ test("offline helper notices and platform-specific source pins are complete", as
     const apple = new Map(await sourceInputs("darwin"));
     const linux = new Map(await sourceInputs("linux"));
     const windows = new Map(await sourceInputs("win32"));
+    const wheels = await readFile(path.join(out, "YouTube-yt-dlp-Linux-Wheels.txt"), "utf8");
+    for (const name of ["openssl-4.1.1.tar.gz", "libffi-3.4.6.tar.gz"]) {
+      assert(wheels.includes(linux.get(name)[0]));
+    }
+    const crates = [...linux.keys()].filter(name => name.endsWith(".crate"));
+    assert.equal(crates.length, 33);
+    for (const name of crates) assert(wheels.includes(name.slice(0, -6) + " | "));
     for (const component of ["CPython.tar.xz", "OpenSSL.tar.gz"]) {
       assert.notEqual(apple.get(component)[1], linux.get(component)[1]);
       assert.deepEqual(windows.get(component), linux.get(component));
