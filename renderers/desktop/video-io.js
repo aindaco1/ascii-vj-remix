@@ -132,8 +132,8 @@ export class VideoIoController {
         if (restoreCamera) await this.app._restoreCameraPreviewAfterNativeOutput();
     }
     async syncParams() {
-        const payload = this.app._nativeOutputPayload(this.app.renderParams());
-        if (this.transition && Date.now() < this.transition.startAtUnixMs + this.transition.durationMs) payload.transition = this.transition;
+        if (this.transition && Date.now() >= this.transition.startAtUnixMs + this.transition.durationMs) this.transition = null;
+        const payload = this.app._nativeOutputPayload(this.app.renderParams(), this.transition);
         await invoke('update_video_io_params', { payload });
     }
     async tick() {

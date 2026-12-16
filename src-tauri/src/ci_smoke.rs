@@ -99,6 +99,12 @@ impl SmokeReport {
 }
 
 pub fn maybe_spawn(app: &App) {
+    if env::var("ASCILINE_REQUIRE_YOUTUBE").as_deref() == Ok("1")
+        && !crate::youtube::bundled(app.handle())
+    {
+        eprintln!("Installed app cannot resolve its bundled YouTube tools");
+        process::exit(1);
+    }
     #[cfg(debug_assertions)]
     if env::var_os("ASCILINE_PREVIEW_RECOVERY_SMOKE").is_some() {
         let handle = app.handle().clone();

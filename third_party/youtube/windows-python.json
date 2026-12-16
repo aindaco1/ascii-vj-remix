@@ -1,0 +1,175 @@
+{
+  "bzip2": {
+    "package": [
+      "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-bzip2-1.0.8-4-any.pkg.tar.zst",
+      "f03a2174034ddd2d96cecd34f617c5f8e2ef86c812b8d2bb3b8875257f2c8bfa"
+    ],
+    "source": "mingw-w64-bzip2-1.0.8-4.src.tar.zst",
+    "files": [
+      "bin/libbz2-1.dll"
+    ]
+  },
+  "expat": {
+    "package": [
+      "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-expat-2.11.0-1-any.pkg.tar.zst",
+      "7bdbb4069fa5540252e03dd91e4914278d1f3735514da7adf45396fba071e7a7"
+    ],
+    "source": "mingw-w64-expat-2.11.0-1.src.tar.zst",
+    "files": [
+      "bin/libexpat-1.dll"
+    ]
+  },
+  "libffi": {
+    "package": [
+      "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libffi-3.8.3-1-any.pkg.tar.zst",
+      "b34142533d04a900377450afd19f634a520cb2bd22d44ab42bdd6de4c35191f5"
+    ],
+    "source": "mingw-w64-libffi-3.8.3-1.src.tar.zst",
+    "files": [
+      "bin/libffi-8.dll"
+    ]
+  },
+  "libgcc": {
+    "package": [
+      "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libgcc-16.2.0-7-any.pkg.tar.zst",
+      "bc0ae31c582e0847964b4c8c4b55bb2404a9b7ddce7ebf0b176b6693b76e0c62"
+    ],
+    "source": "mingw-w64-gcc-16.2.0-7.src.tar.zst",
+    "files": [
+      "bin/libgcc_s_seh-1.dll"
+    ]
+  },
+  "libstdc++": {
+    "package": [
+      "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libstdc++-16.2.0-7-any.pkg.tar.zst",
+      "4dd4b216b0e92ffa160127dd50620372609e98cb219ff1c5dcb9b3fbfe153253"
+    ],
+    "source": "mingw-w64-gcc-16.2.0-7.src.tar.zst",
+    "files": [
+      "bin/libstdc++-6.dll"
+    ]
+  },
+  "libwinpthread": {
+    "package": [
+      "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libwinpthread-14.0.0.r777.g38da246f8-2-any.pkg.tar.zst",
+      "521ff237e112e56378d0a29457e88dabdccc1d8d1718d26cd813ab22e25ea875"
+    ],
+    "source": "mingw-w64-winpthreads-14.0.0.r777.g38da246f8-2.src.tar.zst",
+    "files": [
+      "bin/libwinpthread-1.dll"
+    ]
+  },
+  "mpdecimal": {
+    "package": [
+      "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-mpdecimal-4.0.1-3-any.pkg.tar.zst",
+      "abf25c3869ba5e5bc3b69fdeb6cd49b060fc1a64d0d2de10918adeae9630a68d"
+    ],
+    "source": "mingw-w64-mpdecimal-4.0.1-3.src.tar.zst",
+    "files": [
+      "bin/libmpdec-4.dll"
+    ]
+  },
+  "openssl": {
+    "package": [
+      "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-openssl-4.1.1-2-any.pkg.tar.zst",
+      "13573870b96706a91d1670f641aaf9828d471105a272f14ef01eba9c9d66dfaf"
+    ],
+    "source": "mingw-w64-openssl-4.1.1-2.src.tar.zst",
+    "files": [
+      "bin/libcrypto-4-x64.dll",
+      "bin/libssl-4-x64.dll"
+    ]
+  },
+  "python": {
+    "package": [
+      "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-python-3.14.11-1-any.pkg.tar.zst",
+      "3c41029e2900ec9336025b83d4fbe6bdddf94e84079edb11bb04d4369711ca43"
+    ],
+    "source": "mingw-w64-python-3.14.11-1.src.tar.zst",
+    "files": [
+      "bin/libpython3.14.dll",
+      "bin/python.exe",
+      "lib/python3.14/lib-dynload/_asyncio.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_bisect.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_blake2.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_bz2.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_codecs_cn.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_codecs_hk.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_codecs_iso2022.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_codecs_jp.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_codecs_kr.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_codecs_tw.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_csv.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_ctypes.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_decimal.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_elementtree.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_hashlib.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_heapq.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_hmac.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_interpchannels.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_interpqueues.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_interpreters.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_json.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_lsprof.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_lzma.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_md5.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_multibytecodec.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_multiprocessing.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_overlapped.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_pickle.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_queue.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_random.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_sha1.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_sha2.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_sha3.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_socket.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_ssl.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_statistics.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_struct.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_uuid.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_wmi.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_zoneinfo.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/_zstd.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/array.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/binascii.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/cmath.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/math.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/mmap.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/pyexpat.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/select.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/unicodedata.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/winsound.cp314-mingw_x86_64_ucrt_gnu.pyd",
+      "lib/python3.14/lib-dynload/zlib.cp314-mingw_x86_64_ucrt_gnu.pyd"
+    ]
+  },
+  "xz": {
+    "package": [
+      "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-xz-5.8.5-1-any.pkg.tar.zst",
+      "7e4c5483916e2e8419c0804a570ddc1cf1e437f4ec88e245d8c4ebad8e30102d"
+    ],
+    "source": "mingw-w64-xz-5.8.5-1.src.tar.zst",
+    "files": [
+      "bin/liblzma-5.dll"
+    ]
+  },
+  "zlib": {
+    "package": [
+      "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-zlib-1.4-3-any.pkg.tar.zst",
+      "6fdf77245cf360cb487e5494178092fc6108fdc6271f8c058af84cf679be9356"
+    ],
+    "source": "mingw-w64-zlib-1.4-3.src.tar.zst",
+    "files": [
+      "bin/libz-1.dll"
+    ]
+  },
+  "zstd": {
+    "package": [
+      "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-zstd-1.6.0-1-any.pkg.tar.zst",
+      "d3595d9ea9f2f8dc40c497c7386a4a666479833d9b46cc3a4ea8b70cf524e0e5"
+    ],
+    "source": "mingw-w64-zstd-1.6.0-1.src.tar.zst",
+    "files": [
+      "bin/libzstd.dll"
+    ]
+  }
+}

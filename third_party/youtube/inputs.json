@@ -1,0 +1,574 @@
+{
+  "yt": {
+    "version": "2026.12.12",
+    "darwin": [
+      "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp_macos.zip",
+      "29148ce37b511c90c7df1972b0c42746b20eef22dfc307224a1364ca3b5e1991"
+    ],
+    "win32": [
+      "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp",
+      "64dc23fcd1838b1c085d20b4e60c63add7d8847f93348f58f28dc91ddf9a07cf"
+    ],
+    "linux": [
+      "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp_linux",
+      "57fb976d662123be366065e364f0f4a8924007c2988c7b1ca3b309201333cc7a"
+    ]
+  },
+  "deno": {
+    "version": "2.9.9",
+    "darwin": [
+      "https://github.com/denoland/deno/releases/download/v2.9.9/deno-aarch64-apple-darwin.zip",
+      "09a92f9c78ae8f6215631156dd5585f038aa81f9e20d185d6f8a7dcfe925e17f"
+    ],
+    "win32": [
+      "https://github.com/denoland/deno/releases/download/v2.9.9/deno-x86_64-pc-windows-msvc.zip",
+      "efdeb5d780faba02b4af2dddaaae6b360c188f97f0e43774df56e0240b7aeade"
+    ],
+    "linux": [
+      "https://github.com/denoland/deno/releases/download/v2.9.9/deno-x86_64-unknown-linux-gnu.zip",
+      "96d071a7efe3104f3aab665ea4cfd7be8268a9b0e1ecdb4648b0108da91dd909"
+    ]
+  },
+  "notices": {
+    "Deno-LICENSE.md": "f62497fffecc0852960c8d3e6934b9db86d16396e9b604072e923892cae3a588",
+    "GPL-3.0.txt": "fb981668c18a279e285fc4d83fba1e836cc84dd4daa73c9697d3cfd2d8aca6e0",
+    "yt-dlp-LICENSE.txt": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c",
+    "yt-dlp-THIRD_PARTY_LICENSES.txt": "510233b06ab5222b087d3384ac82ee3f369fde9991fb71e08175d88b72383584",
+    "Deno-Dependencies.txt.gz": "9ef4c3c8dbe19bb53fd1db0dc43c6cfb4ceb869e9a179a11b85928f97d182d9e",
+    "Deno-Node-types-LICENSE.txt": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+    "Deno-TypeScript-LICENSE.txt": "a7d00bfd54525bc694b6e32f64c7ebcf5e6b7ae3657be5cc12767bce74654a47",
+    "Deno-TypeScript-NOTICES.txt": "1af3c68039c57e539422da82a4faada506ce6d0ea6f90e0b699d02dbcdb7a90c",
+    "Deno-Undici-LICENSE.txt": "a6db8096b2707bc0102d256917d4d33f298ba36d8c3f25de067a2b5bb379db27",
+    "Deno-V8-LICENSE.txt": "6ab33af8774a0f396ee3aeeb761e3229057682d6f9fa7f572e390c2cb3a6e509",
+    "yt-dlp-EJS-LICENSE.txt": "b5065838cbac452dfc855ba6e6e031481ad2c68406f70d21ead9321374653e6c",
+    "curl-Notices.txt.gz": "58602d123ac1f294b08214941469df6fbe3d62eb5e9c16539a80b9d2f08f8fcf",
+    "yt-dlp-manylinux-LICENSE.txt": "ccfa95da478e5e0a9f9a09a29974ccac13997d864699eee22175db1eace1a73d",
+    "Deno-ICU77-LICENSE.txt": "451167c55c0fa447cc2d5632714f5e3c567fe4f1e1badefab2c1333852198aca",
+    "Deno-V8-ICU78-LICENSE.txt": "e55522d81edc687a341a4411e0776e54ca654e90147f354a90458aaced4116af",
+    "yt-dlp-cryptography-LICENSE.txt": "e86ff348f859e71b7b8cc6802e202224ed2176265c605dac2c8a857dbcad18c9",
+    "yt-dlp-Linux-Wheels.txt.gz": "f4b098471c2ba535daa8f52e9a584a2d7d7820e6c9acb19f86b133efc501f265",
+    "Windows-Python-Licenses.txt.gz": "41cded7164e1a23b8b69de814e574b45a57c53c728c865cbdea79511863dff59"
+  },
+  "sources": {
+    "yt-dlp.tar.gz": [
+      "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp.tar.gz",
+      "8376e3b29d340851a8e17fe1d061dc78c9e9ff137f0e3bc21581105039acec25"
+    ],
+    "yt-build.tar.gz": [
+      "https://codeload.github.com/yt-dlp/yt-dlp/tar.gz/refs/tags/2026.12.12",
+      "9f25064286484d81800b326fce0487eff004a2442fef15b353beb1bcdbcb4fec"
+    ],
+    "deno-src.tar.gz": [
+      "https://codeload.github.com/denoland/deno/tar.gz/refs/tags/v2.9.9",
+      "c3793cf27de3963a7b27c1163bcea481bb74de83791cf367f69930f3cc4433af"
+    ],
+    "EJS.tar.gz": [
+      "https://codeload.github.com/yt-dlp/ejs/tar.gz/refs/tags/0.9.0",
+      "eb2a019e259dcc981b2991687c6c124466547817a28bfebbc6294603a153cce8"
+    ],
+    "ast_node-5.0.0.crate": [
+      "https://static.crates.io/crates/ast_node/ast_node-5.0.0.crate",
+      "2eb025ef00a6da925cf40870b9c8d008526b6004ece399cb0974209720f0b194"
+    ],
+    "better_scoped_tls-1.0.1.crate": [
+      "https://static.crates.io/crates/better_scoped_tls/better_scoped_tls-1.0.1.crate",
+      "7cd228125315b132eed175bf47619ac79b945b26e56b848ba203ae4ea8603609"
+    ],
+    "convert_case-0.4.0.crate": [
+      "https://static.crates.io/crates/convert_case/convert_case-0.4.0.crate",
+      "6245d59a3e82a7fc217c5828a6692dbc6dfb63a0c8c90495621f7b9d79704a0e"
+    ],
+    "deno_core_icudata-0.77.0.crate": [
+      "https://static.crates.io/crates/deno_core_icudata/deno_core_icudata-0.77.0.crate",
+      "a9efff8990a82c1ae664292507e1a5c6749ddd2312898cdf9cd7cb1fd4bc64c6"
+    ],
+    "deno_native_certs-0.3.1.crate": [
+      "https://static.crates.io/crates/deno_native_certs/deno_native_certs-0.3.1.crate",
+      "86bc737e098a45aa5742d51ce694ac7236a1e69fb0d9df8c862e9b4c9583c5f9"
+    ],
+    "deno_tunnel-0.8.1.crate": [
+      "https://static.crates.io/crates/deno_tunnel/deno_tunnel-0.8.1.crate",
+      "e432929e0c167f2a003b963ee406c714fcd947a87d4f9edc7b3255e87be9881d"
+    ],
+    "derive-io-0.4.1.crate": [
+      "https://static.crates.io/crates/derive-io/derive-io-0.4.1.crate",
+      "58cc7f4740088458993d183a200fe56e62378736f94bf0e2dd45807407e7bb94"
+    ],
+    "derive-io-macros-0.4.1.crate": [
+      "https://static.crates.io/crates/derive-io-macros/derive-io-macros-0.4.1.crate",
+      "8d0a1bd7eeab72097740967d03d53db5fbaf8e3c0dd471ebdefa43ce445a20a6"
+    ],
+    "dlopen2-0.6.1.crate": [
+      "https://static.crates.io/crates/dlopen2/dlopen2-0.6.1.crate",
+      "6bc2c7ed06fd72a8513ded8d0d2f6fd2655a85d6885c48cae8625d80faf28c03"
+    ],
+    "fqdn-0.5.2.crate": [
+      "https://static.crates.io/crates/fqdn/fqdn-0.5.2.crate",
+      "886ac788f62d16d6b0f26b2fa762b34ef16ebfb4b624c2c15fbcadc9173c0f72"
+    ],
+    "from_variant-3.0.0.crate": [
+      "https://static.crates.io/crates/from_variant/from_variant-3.0.0.crate",
+      "e5ff35a391aef949120a0340d690269b3d9f63460a6106e99bd07b961f345ea9"
+    ],
+    "hexf-parse-0.2.1.crate": [
+      "https://static.crates.io/crates/hexf-parse/hexf-parse-0.2.1.crate",
+      "dfa686283ad6dd069f105e5ab091b04c62850d3e4cf5d67debad1933f55023df"
+    ],
+    "rustls-tokio-stream-0.8.0.crate": [
+      "https://static.crates.io/crates/rustls-tokio-stream/rustls-tokio-stream-0.8.0.crate",
+      "0560d12c0d8c672f849197de91b9ee61f5bf9aa024c97aaeeb112ec2f6c347fd"
+    ],
+    "sacabase-2.0.0.crate": [
+      "https://static.crates.io/crates/sacabase/sacabase-2.0.0.crate",
+      "9883fc3d6ce3d78bb54d908602f8bc1f7b5f983afe601dabe083009d86267a84"
+    ],
+    "sptr-0.3.2.crate": [
+      "https://static.crates.io/crates/sptr/sptr-0.3.2.crate",
+      "3b9b39299b249ad65f3b7e96443bad61c02ca5cd3589f46cb6d610a0fd6c0d6a"
+    ],
+    "string_enum-1.0.2.crate": [
+      "https://static.crates.io/crates/string_enum/string_enum-1.0.2.crate",
+      "ae36a4951ca7bd1cfd991c241584a9824a70f6aff1e7d4f693fb3f2465e4030e"
+    ],
+    "swc_allocator-4.0.1.crate": [
+      "https://static.crates.io/crates/swc_allocator/swc_allocator-4.0.1.crate",
+      "9d7eefd2c8b228a8c73056482b2ae4b3a1071fbe07638e3b55ceca8570cc48bb"
+    ],
+    "swc_atoms-9.0.0.crate": [
+      "https://static.crates.io/crates/swc_atoms/swc_atoms-9.0.0.crate",
+      "d4ccbe2ecad10ad7432100f878a107b1d972a8aee83ca53184d00c23a078bb8a"
+    ],
+    "swc_common-17.0.1.crate": [
+      "https://static.crates.io/crates/swc_common/swc_common-17.0.1.crate",
+      "259b675d633a26d24efe3802a9d88858c918e6e8f062d3222d3aa02d56a2cf4c"
+    ],
+    "swc_config-3.1.2.crate": [
+      "https://static.crates.io/crates/swc_config/swc_config-3.1.2.crate",
+      "72e90b52ee734ded867104612218101722ad87ff4cf74fe30383bd244a533f97"
+    ],
+    "swc_config_macro-1.0.1.crate": [
+      "https://static.crates.io/crates/swc_config_macro/swc_config_macro-1.0.1.crate",
+      "7b416e8ce6de17dc5ea496e10c7012b35bbc0e3fef38d2e065eed936490db0b3"
+    ],
+    "swc_ecma_ast-18.0.0.crate": [
+      "https://static.crates.io/crates/swc_ecma_ast/swc_ecma_ast-18.0.0.crate",
+      "a573a0c72850dec8d4d8085f152d5778af35a2520c3093b242d2d1d50776da7c"
+    ],
+    "swc_ecma_codegen-20.0.2.crate": [
+      "https://static.crates.io/crates/swc_ecma_codegen/swc_ecma_codegen-20.0.2.crate",
+      "ff2a6ee1ec49dda8dedeac54e4147b4e8b3f278d9bb34ab28983257a393d34ed"
+    ],
+    "swc_ecma_codegen_macros-2.0.2.crate": [
+      "https://static.crates.io/crates/swc_ecma_codegen_macros/swc_ecma_codegen_macros-2.0.2.crate",
+      "e276dc62c0a2625a560397827989c82a93fd545fcf6f7faec0935a82cc4ddbb8"
+    ],
+    "swc_ecma_lexer-26.0.0.crate": [
+      "https://static.crates.io/crates/swc_ecma_lexer/swc_ecma_lexer-26.0.0.crate",
+      "5e82f7747e052c6ff6e111fa4adeb14e33b46ee6e94fe5ef717601f651db48fc"
+    ],
+    "swc_ecma_loader-17.0.0.crate": [
+      "https://static.crates.io/crates/swc_ecma_loader/swc_ecma_loader-17.0.0.crate",
+      "fbcababb48f0d46587a0a854b2c577eb3a56fa99687de558338021e93cd2c8f5"
+    ],
+    "swc_ecma_parser-27.0.7.crate": [
+      "https://static.crates.io/crates/swc_ecma_parser/swc_ecma_parser-27.0.7.crate",
+      "7f1a51af1a92cd4904c073b293e491bbc0918400a45d58227b34c961dd6f52d7"
+    ],
+    "swc_ecma_transforms_base-30.0.1.crate": [
+      "https://static.crates.io/crates/swc_ecma_transforms_base/swc_ecma_transforms_base-30.0.1.crate",
+      "250f6f165578ca4fee47bd57585c1b9597c94bf4ea6591df47f2b5fa5b1883fe"
+    ],
+    "swc_ecma_transforms_classes-30.0.0.crate": [
+      "https://static.crates.io/crates/swc_ecma_transforms_classes/swc_ecma_transforms_classes-30.0.0.crate",
+      "3d3ab35eff4a980e02d708798ae4c35bc017612292adbffe7b7b554df772fdf5"
+    ],
+    "swc_ecma_transforms_macros-1.0.1.crate": [
+      "https://static.crates.io/crates/swc_ecma_transforms_macros/swc_ecma_transforms_macros-1.0.1.crate",
+      "bc777288799bf6786e5200325a56e4fbabba590264a4a48a0c70b16ad0cf5cd8"
+    ],
+    "swc_ecma_transforms_proposal-30.0.0.crate": [
+      "https://static.crates.io/crates/swc_ecma_transforms_proposal/swc_ecma_transforms_proposal-30.0.0.crate",
+      "c2d7748d4112c87ce1885260035e4a43cebfe7661a40174b7d77a0a04760a257"
+    ],
+    "swc_ecma_transforms_react-33.0.0.crate": [
+      "https://static.crates.io/crates/swc_ecma_transforms_react/swc_ecma_transforms_react-33.0.0.crate",
+      "03de12e38e47ac1c96ac576f793ad37a9d7b16fbf4f2203881f89152f2498682"
+    ],
+    "swc_ecma_transforms_typescript-33.0.0.crate": [
+      "https://static.crates.io/crates/swc_ecma_transforms_typescript/swc_ecma_transforms_typescript-33.0.0.crate",
+      "4408800fdeb541fabf3659db622189a0aeb386f57b6103f9294ff19dfde4f7b0"
+    ],
+    "swc_ecma_utils-24.0.0.crate": [
+      "https://static.crates.io/crates/swc_ecma_utils/swc_ecma_utils-24.0.0.crate",
+      "0fb99e179988cabd473779a4452ab942bcb777176983ca3cbaf22a8f056a65b0"
+    ],
+    "swc_ecma_visit-18.0.1.crate": [
+      "https://static.crates.io/crates/swc_ecma_visit/swc_ecma_visit-18.0.1.crate",
+      "a9611a72a4008d62608547a394e5d72a5245413104db096d95a52368a8cc1d63"
+    ],
+    "swc_eq_ignore_macros-1.0.1.crate": [
+      "https://static.crates.io/crates/swc_eq_ignore_macros/swc_eq_ignore_macros-1.0.1.crate",
+      "c16ce73424a6316e95e09065ba6a207eba7765496fed113702278b7711d4b632"
+    ],
+    "swc_macros_common-1.0.1.crate": [
+      "https://static.crates.io/crates/swc_macros_common/swc_macros_common-1.0.1.crate",
+      "aae1efbaa74943dc5ad2a2fb16cbd78b77d7e4d63188f3c5b4df2b4dcd2faaae"
+    ],
+    "swc_ts_fast_strip-36.0.0.crate": [
+      "https://static.crates.io/crates/swc_ts_fast_strip/swc_ts_fast_strip-36.0.0.crate",
+      "af7939f2933c4e0fbfedc30fcedd8530c557dee7ea7c73bc4bed854c751c476e"
+    ],
+    "swc_visit-2.0.1.crate": [
+      "https://static.crates.io/crates/swc_visit/swc_visit-2.0.1.crate",
+      "62fb71484b486c185e34d2172f0eabe7f4722742aad700f426a494bb2de232a2"
+    ],
+    "sys_traits-0.1.29.crate": [
+      "https://static.crates.io/crates/sys_traits/sys_traits-0.1.29.crate",
+      "c7a35f11f9773f11930a7d1e6276766f1577400ee2530b7f0cf3844c2dcbf12b"
+    ],
+    "sys_traits_macros-0.1.0.crate": [
+      "https://static.crates.io/crates/sys_traits_macros/sys_traits_macros-0.1.0.crate",
+      "181f22127402abcf8ee5c83ccd5b408933fec36a6095cf82cda545634692657e"
+    ],
+    "testing_macros-1.0.2.crate": [
+      "https://static.crates.io/crates/testing_macros/testing_macros-1.0.2.crate",
+      "5c21fb13b703fb0bf466ec891704055ec18e2a8c8d2d47c31b65d7006044e146"
+    ],
+    "winapi-i686-pc-windows-gnu-0.4.0.crate": [
+      "https://static.crates.io/crates/winapi-i686-pc-windows-gnu/winapi-i686-pc-windows-gnu-0.4.0.crate",
+      "ac3b87c63620426dd9b991e5ce0329eff545bccbbb34f3be09ff6fb6ab51b7b6"
+    ],
+    "winapi-x86_64-pc-windows-gnu-0.4.0.crate": [
+      "https://static.crates.io/crates/winapi-x86_64-pc-windows-gnu/winapi-x86_64-pc-windows-gnu-0.4.0.crate",
+      "712e227841d057c1ee1cd2fb22fa7e5a5461ae8e48fa2ca79ec42cfc1931183f"
+    ]
+  },
+  "pythonSourceSha256": "ce329252d321a333f5ce1bb8681db9b194273ac22da935b0539181f6a19b557b",
+  "apple": {
+    "CPython.tar.xz": [
+      "https://www.python.org/ftp/python/3.15.2/Python-3.15.2.tar.xz",
+      "8b5536d280142ecf6cdfe15d12a21ba1c65e300bbf7b28a8d0cdb849575797de"
+    ],
+    "OpenSSL.tar.gz": [
+      "https://github.com/openssl/openssl/releases/download/openssl-3.5.9/openssl-3.5.9.tar.gz",
+      "603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a"
+    ]
+  },
+  "x64": {
+    "CPython.tar.xz": [
+      "https://www.python.org/ftp/python/3.14.11/Python-3.14.11.tar.xz",
+      "700b6544c39dab58dcde2d9358e77a3408995aa1bf9fa6eb51105432fe4e6335"
+    ],
+    "OpenSSL.tar.gz": [
+      "https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz",
+      "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03"
+    ]
+  },
+  "curl": {
+    "curl-impersonate-2.3.1.tar.gz": [
+      "https://codeload.github.com/lexiforest/curl-impersonate/tar.gz/refs/tags/v2.3.1",
+      "7ba6eb87aefa6fb5c0974945e84783bf55faed0d08c70972e3f2807125264451"
+    ],
+    "zlib-1.3.1.tar.gz": [
+      "https://github.com/madler/zlib/releases/download/v1.3.1/zlib-1.3.1.tar.gz",
+      "9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23"
+    ],
+    "zstd-1.5.7.tar.gz": [
+      "https://github.com/facebook/zstd/releases/download/v1.5.7/zstd-1.5.7.tar.gz",
+      "eb33e51f49a15e023950cd7825ca74a4a2b43db8354825ac24fc1b7ee09e6fa3"
+    ],
+    "brotli-1.2.1-upstream.tar.gz": [
+      "https://github.com/google/brotli/archive/refs/tags/v1.2.1.tar.gz",
+      "98d35d11a78dc453aebb7d10c3748f3f73ff78c8267c0dc697b8631f67bf7e8f"
+    ],
+    "boringssl-156c7b75ae9b8c3b3f847acf264f17594c3859fb.zip": [
+      "https://github.com/google/boringssl/archive/156c7b75ae9b8c3b3f847acf264f17594c3859fb.zip",
+      "450e169b284697c6eafe523cb7679f4221fbe1a0993f773a566c33b188762844"
+    ],
+    "nghttp2-1.63.0.tar.bz2": [
+      "https://github.com/nghttp2/nghttp2/releases/download/v1.63.0/nghttp2-1.63.0.tar.bz2",
+      "607b174554d22a828bc532d1d734fe0f729b5d5ed207f2f12e96a62e83f29c55"
+    ],
+    "ngtcp2-1.20.0.tar.bz2": [
+      "https://github.com/ngtcp2/ngtcp2/releases/download/v1.20.0/ngtcp2-1.20.0.tar.bz2",
+      "871ec97ad86803cf312901b0c393b0ee70163e25a87c9b2894d1234341ce4e97"
+    ],
+    "nghttp3-1.15.0.tar.bz2": [
+      "https://github.com/ngtcp2/nghttp3/releases/download/v1.15.0/nghttp3-1.15.0.tar.bz2",
+      "c6c491a52804814098e446630e6efc459afc0d3da7952ffe6cbdc0b3f99b2b62"
+    ],
+    "c-ares-1.34.9.tar.gz": [
+      "https://github.com/c-ares/c-ares/releases/download/v1.34.9/c-ares-1.34.9.tar.gz",
+      "9364b70a12eb59a06830fb488d9357f90100dff0d98b23ea3593a183d43e6f2f"
+    ],
+    "curl-8_23_0.tar.gz": [
+      "https://github.com/curl/curl/archive/curl-8_23_0.tar.gz",
+      "d0605d5883124ef5ae64c6d2b307e1417c482b362583b57491fdf37d9a99a792"
+    ]
+  },
+  "native": {
+    "linux": {
+      "bzip2-1.0.6-13.el7.src.rpm": [
+        "https://vault.centos.org/7.9.2009/os/Source/SPackages/bzip2-1.0.6-13.el7.src.rpm",
+        "132b1a84977f5491075073413c42be1d08e20296849efe203b7482c18f9c96b7"
+      ],
+      "libffi-3.0.13-19.el7.src.rpm": [
+        "https://vault.centos.org/7.9.2009/os/Source/SPackages/libffi-3.0.13-19.el7.src.rpm",
+        "32e2d46c0e249b6c370600effe8ccc576b4cd0dbccf5e58206fd05182756f8a8"
+      ],
+      "gcc-4.8.5-44.el7.src.rpm": [
+        "https://vault.centos.org/7.9.2009/os/Source/SPackages/gcc-4.8.5-44.el7.src.rpm",
+        "642c4085f6af9565e39583e54a9d7a5d9e6b93dd8c8e9474aec8a892d6c7aa36"
+      ],
+      "xz-5.2.2-2.el7_9.src.rpm": [
+        "https://vault.centos.org/7.9.2009/updates/Source/SPackages/xz-5.2.2-2.el7_9.src.rpm",
+        "0d2e8869dac71d85de14a678e54c2a4bb4e7bd8a059b18d09523a2dabd81207f"
+      ],
+      "readline-6.2-11.el7.src.rpm": [
+        "https://vault.centos.org/7.9.2009/os/Source/SPackages/readline-6.2-11.el7.src.rpm",
+        "9678eb2f67b1784e5fba3ed0d59cba3ce6f3a3936936dfae956f7aed44b4cbf0"
+      ],
+      "ncurses-5.9-14.20130511.el7_4.src.rpm": [
+        "https://vault.centos.org/7.9.2009/os/Source/SPackages/ncurses-5.9-14.20130511.el7_4.src.rpm",
+        "7250cb2d8e0dbaf1ec64be098662858486948eb53c3e924b9de873e40857b236"
+      ],
+      "util-linux-2.23.2-65.el7_9.1.src.rpm": [
+        "https://vault.centos.org/7.9.2009/updates/Source/SPackages/util-linux-2.23.2-65.el7_9.1.src.rpm",
+        "aa85c8f6443d8843a3b5c3ed23f38e42f5bc5d4818e650aad5ba1048a7e413b2"
+      ],
+      "zlib-1.2.7-21.el7_9.src.rpm": [
+        "https://vault.centos.org/7.9.2009/updates/Source/SPackages/zlib-1.2.7-21.el7_9.src.rpm",
+        "706518173d35e91b24ac5eee986d074ba9e200c67f26a9028c2e4c1c9713c13c"
+      ],
+      "mpdecimal-4.0.1.tar.gz": [
+        "https://www.bytereef.org/software/mpdecimal/releases/mpdecimal-4.0.1.tar.gz",
+        "96d33abb4bb0070c7be0fed4246cd38416188325f820468214471938545b1ac8"
+      ],
+      "sqlite-src-3550000.zip": [
+        "https://www.sqlite.org/2026/sqlite-src-3550000.zip",
+        "253298b330bb5c78035db3334610b7aad3f03f92f6079a667ab22d58e3c91a8f"
+      ],
+      "zstd-1.6.0.tar.gz": [
+        "https://github.com/facebook/zstd/releases/download/v1.6.0/zstd-1.6.0.tar.gz",
+        "2ba599ae2a257976278e7e71e998433a387bfd18aa7b78678229fd5d84f5e9b8"
+      ],
+      "manylinux-shared.tar.gz": [
+        "https://codeload.github.com/yt-dlp/manylinux-shared/tar.gz/0a0fdf6d88ea5e1a58e93990af9b7ab9f1ec4962",
+        "43e60cf9c76f21d67353cf02fd3845ff70e30bbdc419b57506feed2c9e711422"
+      ],
+      "sqlite-autoconf-3550000.tar.gz": [
+        "https://www.sqlite.org/2026/sqlite-autoconf-3550000.tar.gz",
+        "1d9c4569215c99f8e8e1c4a8aa405a89105de45bb1ce010a6bfba9dfa74049e8"
+      ],
+      "openssl-4.1.1.tar.gz": [
+        "https://github.com/openssl/openssl/releases/download/openssl-4.1.1/openssl-4.1.1.tar.gz",
+        "cb6a1080edd2f71fd0cf785d57df479fe67998aa166151f407cb50e50db8fc62"
+      ],
+      "libffi-3.4.6.tar.gz": [
+        "https://codeload.github.com/libffi/libffi/tar.gz/refs/tags/v3.4.6",
+        "9ac790464c1eb2f5ab5809e978a1683e9393131aede72d1b0a0703771d3c6cda"
+      ],
+      "cffi-ci.yaml": [
+        "https://raw.githubusercontent.com/python-cffi/cffi/v2.1.1/.github/workflows/ci.yaml",
+        "b1910ddbfc69d2fbe41f1493cb564658d0970522bfeb5e6fe93d3288c802736c"
+      ],
+      "wheel-builder.yml": [
+        "https://raw.githubusercontent.com/pyca/cryptography/51.0.1/.github/workflows/wheel-builder.yml",
+        "1b13c756668cc7328af866baae2ba55719621c97c707e32a19e07deb0dc50e5b"
+      ],
+      "asn1-0.25.1.crate": [
+        "https://static.crates.io/crates/asn1/asn1-0.25.1.crate",
+        "c8c471698abfbafd1307fa726d63fad5a01c4c44328fb35ae5e7f9d1d0b0713a"
+      ],
+      "asn1_derive-0.25.1.crate": [
+        "https://static.crates.io/crates/asn1_derive/asn1_derive-0.25.1.crate",
+        "80e0938b96e7b7a78214c6367ade497f507b157cd45df7ed384a5afc795272c1"
+      ],
+      "base64-0.23.1.crate": [
+        "https://static.crates.io/crates/base64/base64-0.23.1.crate",
+        "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
+      ],
+      "bitflags-2.13.2.crate": [
+        "https://static.crates.io/crates/bitflags/bitflags-2.13.2.crate",
+        "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
+      ],
+      "cc-1.12.0.crate": [
+        "https://static.crates.io/crates/cc/cc-1.12.0.crate",
+        "95e45cf2980b2d467be49a9ed942c9179b701063a7ca3d037de7ee9bd67f8d66"
+      ],
+      "cfg-if-1.0.5.crate": [
+        "https://static.crates.io/crates/cfg-if/cfg-if-1.0.5.crate",
+        "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
+      ],
+      "find-msvc-tools-0.1.16.crate": [
+        "https://static.crates.io/crates/find-msvc-tools/find-msvc-tools-0.1.16.crate",
+        "3e44f110d1777dc6559a51e7d45083945ded4f1bf3305494350f693b6d20b9c8"
+      ],
+      "foreign-types-0.3.2.crate": [
+        "https://static.crates.io/crates/foreign-types/foreign-types-0.3.2.crate",
+        "f6f339eb8adc052cd2ca78910fda869aefa38d22d5cb648e6485e4d3fc06f3b1"
+      ],
+      "foreign-types-shared-0.1.1.crate": [
+        "https://static.crates.io/crates/foreign-types-shared/foreign-types-shared-0.1.1.crate",
+        "00b0228411908ca8685dba7fc2cdd70ec9990a6e753e89b6ac91a84c40fbaf4b"
+      ],
+      "heck-0.5.0.crate": [
+        "https://static.crates.io/crates/heck/heck-0.5.0.crate",
+        "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
+      ],
+      "itoa-1.0.19.crate": [
+        "https://static.crates.io/crates/itoa/itoa-1.0.19.crate",
+        "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
+      ],
+      "libc-0.2.191.crate": [
+        "https://static.crates.io/crates/libc/libc-0.2.191.crate",
+        "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
+      ],
+      "once_cell-1.21.4.crate": [
+        "https://static.crates.io/crates/once_cell/once_cell-1.21.4.crate",
+        "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
+      ],
+      "openssl-0.10.82.crate": [
+        "https://static.crates.io/crates/openssl/openssl-0.10.82.crate",
+        "4de8111e94a56adca7ebfe6c365b6d42f99deb69b74b6becacd4204e2f193aa2"
+      ],
+      "openssl-macros-0.1.1.crate": [
+        "https://static.crates.io/crates/openssl-macros/openssl-macros-0.1.1.crate",
+        "a948666b637a0f465e8564c73e89d4dde00d72d4d473cc972f390fc3dcee7d9c"
+      ],
+      "openssl-sys-0.9.118.crate": [
+        "https://static.crates.io/crates/openssl-sys/openssl-sys-0.9.118.crate",
+        "19c413d6ec9ebaf5e1c829d355cb3e9f783778d700f135be0921d52fce3c60ae"
+      ],
+      "pem-4.0.0.crate": [
+        "https://static.crates.io/crates/pem/pem-4.0.0.crate",
+        "d354a98a3d1251555de99e8fdd8afda05573c31b82f59063a7b0a29b5527f120"
+      ],
+      "pkg-config-0.3.34.crate": [
+        "https://static.crates.io/crates/pkg-config/pkg-config-0.3.34.crate",
+        "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
+      ],
+      "portable-atomic-1.15.0.crate": [
+        "https://static.crates.io/crates/portable-atomic/portable-atomic-1.15.0.crate",
+        "05c8b63e8d9609db387f0324918f81d68fe27748f084ef092fb35954d0539a85"
+      ],
+      "proc-macro2-1.0.107.crate": [
+        "https://static.crates.io/crates/proc-macro2/proc-macro2-1.0.107.crate",
+        "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
+      ],
+      "pyo3-0.30.1.crate": [
+        "https://static.crates.io/crates/pyo3/pyo3-0.30.1.crate",
+        "229ca13b8a15bb0d1487b81ab975bfcd97513416499a8312011b6036e42e0de4"
+      ],
+      "pyo3-build-config-0.30.1.crate": [
+        "https://static.crates.io/crates/pyo3-build-config/pyo3-build-config-0.30.1.crate",
+        "70130e2b6dd1ee589a8788026a429561ca5c40fa7a2fa7914c2282eddae24700"
+      ],
+      "pyo3-ffi-0.30.1.crate": [
+        "https://static.crates.io/crates/pyo3-ffi/pyo3-ffi-0.30.1.crate",
+        "5e7ff73c555c286d212d4ce7e5fbda845a973c4f61bd5f160f5f2c3c2a04d1c4"
+      ],
+      "pyo3-macros-0.30.1.crate": [
+        "https://static.crates.io/crates/pyo3-macros/pyo3-macros-0.30.1.crate",
+        "c46d2e5862c7bb8207e3b639f713dda3c499933444784154c11d013c5a691b60"
+      ],
+      "pyo3-macros-backend-0.30.1.crate": [
+        "https://static.crates.io/crates/pyo3-macros-backend/pyo3-macros-backend-0.30.1.crate",
+        "38b89f066f2ae72a2aef52d1537ca2fcd104440ebfadee06e97aa90738a25b9b"
+      ],
+      "quote-1.0.47.crate": [
+        "https://static.crates.io/crates/quote/quote-1.0.47.crate",
+        "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001"
+      ],
+      "self_cell-1.3.0.crate": [
+        "https://static.crates.io/crates/self_cell/self_cell-1.3.0.crate",
+        "2ab42ca02749e120097e328d91d415325bdf43b1c72c4c8badf37375fe40a813"
+      ],
+      "shlex-2.0.1.crate": [
+        "https://static.crates.io/crates/shlex/shlex-2.0.1.crate",
+        "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
+      ],
+      "syn-2.0.119.crate": [
+        "https://static.crates.io/crates/syn/syn-2.0.119.crate",
+        "872831b642d1a07999a962a351ed35b955ea2cfc8f3862091e2a240a84f17297"
+      ],
+      "syn-3.0.10.crate": [
+        "https://static.crates.io/crates/syn/syn-3.0.10.crate",
+        "4ae9ccbea3a7b0b09443036490c8f34a8b1b760fd345e5c0dae0aac718faea79"
+      ],
+      "target-lexicon-0.13.6.crate": [
+        "https://static.crates.io/crates/target-lexicon/target-lexicon-0.13.6.crate",
+        "8c447be3a2abfa84b2d91680c56600bd6b2873866de27b36ec911be705e291da"
+      ],
+      "unicode-ident-1.0.27.crate": [
+        "https://static.crates.io/crates/unicode-ident/unicode-ident-1.0.27.crate",
+        "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
+      ],
+      "vcpkg-0.2.15.crate": [
+        "https://static.crates.io/crates/vcpkg/vcpkg-0.2.15.crate",
+        "accd4ea62f7bb7a82fe23066fb0957d48ef677f6eeb8215f372f52e48bb32426"
+      ]
+    },
+    "win32": {
+      "mingw-w64-bzip2-1.0.8-4.src.tar.zst": [
+        "https://repo.msys2.org/mingw/sources/mingw-w64-bzip2-1.0.8-4.src.tar.zst",
+        "fd9360917314d1cbccb3cb15ed8450d1e56b8a9f733b606504aba52c52159e54"
+      ],
+      "mingw-w64-expat-2.11.0-1.src.tar.zst": [
+        "https://repo.msys2.org/mingw/sources/mingw-w64-expat-2.11.0-1.src.tar.zst",
+        "afc302f73fc25cde665ba49ab43f266d7943a86f57016bb7ac52e42548aca8ec"
+      ],
+      "mingw-w64-gcc-16.2.0-7.src.tar.zst": [
+        "https://repo.msys2.org/mingw/sources/mingw-w64-gcc-16.2.0-7.src.tar.zst",
+        "bdd1b2cd820cd67d38b42a174180bdd589b80b97af1a8b042d6c4da9176bac93"
+      ],
+      "mingw-w64-libffi-3.8.3-1.src.tar.zst": [
+        "https://repo.msys2.org/mingw/sources/mingw-w64-libffi-3.8.3-1.src.tar.zst",
+        "3739a70984138b1c3e87672d43320de2d7363f89f6d857c1fdf51786f7f64e42"
+      ],
+      "mingw-w64-mpdecimal-4.0.1-3.src.tar.zst": [
+        "https://repo.msys2.org/mingw/sources/mingw-w64-mpdecimal-4.0.1-3.src.tar.zst",
+        "918d8cc80927b07dda6a4ab285db6a0379841decd62ac26abb65887a61714880"
+      ],
+      "mingw-w64-openssl-4.1.1-2.src.tar.zst": [
+        "https://repo.msys2.org/mingw/sources/mingw-w64-openssl-4.1.1-2.src.tar.zst",
+        "999822025ce2175d2bc2f1b8bfbfe443a41c74f39c68652c60cf106f1a3ec82a"
+      ],
+      "mingw-w64-python-3.14.11-1.src.tar.zst": [
+        "https://repo.msys2.org/mingw/sources/mingw-w64-python-3.14.11-1.src.tar.zst",
+        "0effb6cabb0cb0789e07a0993a45a34660bb6e8d6c222c9cb4facc012461f14c"
+      ],
+      "mingw-w64-winpthreads-14.0.0.r777.g38da246f8-2.src.tar.zst": [
+        "https://repo.msys2.org/mingw/sources/mingw-w64-winpthreads-14.0.0.r777.g38da246f8-2.src.tar.zst",
+        "7d9ae822487749732b49471da08490e239f3d690ff23faf6e18fe4faa5913c7a"
+      ],
+      "mingw-w64-xz-5.8.5-1.src.tar.zst": [
+        "https://repo.msys2.org/mingw/sources/mingw-w64-xz-5.8.5-1.src.tar.zst",
+        "6282f600288c6bcc476881abe892b47f3f8a5b17bec0f78eef4e17978a4935bc"
+      ],
+      "mingw-w64-zlib-1.4-3.src.tar.zst": [
+        "https://repo.msys2.org/mingw/sources/mingw-w64-zlib-1.4-3.src.tar.zst",
+        "eb1622b2b3d51f1f9e9ad763a681338730a2a2b8c1adafdd4f3a5bd5388dca65"
+      ],
+      "mingw-w64-zstd-1.6.0-1.src.tar.zst": [
+        "https://repo.msys2.org/mingw/sources/mingw-w64-zstd-1.6.0-1.src.tar.zst",
+        "cbb7c46ed61864321b58e272f7330d8c9926d19697d79398d24c91c05e8d459d"
+      ]
+    },
+    "darwin": {
+      "sqlite-autoconf-3530400.tar.gz": [
+        "https://www.sqlite.org/2026/sqlite-autoconf-3530400.tar.gz",
+        "0e9483900e92cd5de8fd48d16bf9200145a61f7fd5be542a5ac81d8a9516eb9c"
+      ],
+      "xz-5.2.3.tar.gz": [
+        "https://downloads.sourceforge.net/project/lzmautils/xz-5.2.3.tar.gz",
+        "71928b357d0a09a12a4b4c5fafca8c31c19b0e7d3b8ebb19622e96f26dbf28cb"
+      ],
+      "mpdecimal-4.0.1.tar.gz": [
+        "https://www.bytereef.org/software/mpdecimal/releases/mpdecimal-4.0.1.tar.gz",
+        "96d33abb4bb0070c7be0fed4246cd38416188325f820468214471938545b1ac8"
+      ]
+    }
+  },
+  "windowsPythonSha256": "f9438140cfc16b975dd2b1c551ea850f409a8fbe03b184bfa5294c6c8e55e310"
+}

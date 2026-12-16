@@ -68,7 +68,11 @@ dialog command and registers the selected file under a session-local media id.
 That media id is exposed to the webview through Tauri's asset protocol.
 MKV files use the bundled FFmpeg raw-frame path immediately. Other selected
 videos try the platform decoder first and retry through bundled FFmpeg if that
-decoder rejects the file.
+decoder rejects the file. A bundled YouTube clip also checks H.264/AAC
+support first. On its raw path, FFmpeg decodes four-second stereo blocks
+at 48 kHz. Web Audio schedules them against the raw video clock. Pause,
+loop and source replacement invalidate late buffers and stop scheduled audio.
+Pop Out receives frames only.
 
 The important security boundary is that the renderer receives a playable media
 URL or registered id. It does not gain broad filesystem access.
@@ -120,6 +124,11 @@ one frame before showing native output and retry through the bounded mirror if
 native device opening fails. Windows keeps the preflight capture alive instead
 of opening the same device twice. Its asynchronous Media Foundation callback
 feeds a latest-frame slot independently of GPU rendering and preview reads.
+
+Windows uses a smaller compute entry point for media. The full cell shader
+compiles separately for procedural scenes. Either path can use the 3D
+vertex shader. The native renderer caches pipelines on the GPU device and
+refreshes the bindings when the compute entry point changes.
 
 ### Audio
 
@@ -538,7 +547,37 @@ Compatibility rules:
 - JS and Rust decoders must stay compatible with Python-generated vectors.
 - codec changes require vector tests.
 
+## Interactive 3D presentation and text capture
+
+The existing cell pass still computes glyph indices, color and coverage.
+When 3D touch is enabled, the presentation pass draws one instanced mesh per
+cell using [shared geometry](../renderers/shared/touch-geometry.wgsl.js).
+WebGPU and native wgpu consume WGSL directly. WebGL2 uses the spatial shader
+translator. The front samples the existing glyph, the four sides use shaded
+cell color and uncovered cells skip depth writes. Off keeps the fullscreen
+pass. Canvas projects its covered cells in depth order with a reusable scratch
+canvas. Native GPU sharing uses the same presenter as Pop Out.
+
+The [spatial contract](../renderers/shared/spatial-contract.json) marks the
+3D controls global. Gesture position, start time and camera are transient.
+The main view maps pointer positions through the fitted canvas and inverse
+camera. Each renderer computes motion locally from the synchronized clock.
+The presentation uniform block appends four aligned vectors at byte 64.
+The 52-float scene block and the feedback history stay independent.
+
+Copy reads the last submitted cell and coverage textures on demand via
+[cell readback](../renderers/shared/cell-readback.js). Canvas collects the
+next frame's glyphs during its normal draw. Both serialize top-to-bottom
+rows before projection. No per-frame clipboard transfer or image OCR runs.
+
 ## Rust/FFmpeg Media Pipeline
+
+For local video fallback, `TauriRawVideoSource` reads bounded batches from
+the raw session. It advances by media timestamps, retains the last due
+frame when late and drains the tail before loop or stop. Target FPS changes
+leave the session and media clock intact. Stream's adaptive decoder consumes
+dependent packets serially, bounds the queue and invalidates stale work
+on INIT and stop.
 
 The Rust/FFmpeg path ports the Python/FastAPI stream preparation path toward a
 desktop-packaged local engine.

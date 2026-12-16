@@ -104,8 +104,7 @@ jobs:
       - name: Install Linux FFmpeg build prerequisites
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          bash scripts/install_ubuntu_packages.sh --no-install-recommends \
             build-essential \
             ca-certificates \
             curl \
@@ -172,6 +171,7 @@ jobs:
     needs: release-context
     runs-on: ${{ matrix.os }}
     env:
+      ASCILINE_YOUTUBE_RELEASE: '1'
       RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
       CARGO_NET_RETRY: '10'
       CARGO_HTTP_MULTIPLEXING: 'false'
@@ -189,8 +189,7 @@ jobs:
       - name: Install Linux Tauri build prerequisites
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          bash scripts/install_ubuntu_packages.sh --no-install-recommends \
             libwebkit2gtk-4.1-dev \
             libayatana-appindicator3-dev \
             libasound2-dev \
@@ -247,6 +246,7 @@ jobs:
       - build-binary
     runs-on: ${{ matrix.os }}
     env:
+      ASCILINE_YOUTUBE_RELEASE: '1'
       RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
       HOMEBREW_NO_REQUIRE_TAP_TRUST: '1'
       CARGO_NET_RETRY: '10'
@@ -273,8 +273,7 @@ jobs:
       - name: Install Linux Tauri bundling prerequisites
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          bash scripts/install_ubuntu_packages.sh --no-install-recommends \
             ca-certificates \
             curl \
             libwebkit2gtk-4.1-dev \
@@ -475,14 +474,15 @@ jobs:
       - name: Create corresponding source archive and notices
         run: npm run licenses:sources
 
+      - name: Stage verified YouTube programs before installer signing
+        run: node scripts/bundle_youtube.mjs --stage-release
+
       - name: Install artifact inspection tool
         shell: bash
         run: |
-          if [ "${{ runner.os }}" = "macOS" ]; then brew install sevenzip; fi
           if [ "${{ runner.os }}" = "Linux" ]; then
             sudo sed -i "s/^Types: deb$/Types: deb deb-src/" /etc/apt/sources.list.d/ubuntu.sources
-            sudo apt-get update
-            sudo apt-get install -y 7zip ubuntu-dev-tools
+            bash scripts/install_ubuntu_packages.sh 7zip ubuntu-dev-tools
             sevenzip=$(command -v 7zz || command -v 7z)
             echo "ASCII_SEVENZIP=$sevenzip" >> "$GITHUB_ENV"
           fi
@@ -599,10 +599,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release create "$RELEASE_TAG" --title "ASCII VJ Remix $RELEASE_TAG" --notes "ASCII VJ Remix desktop release $RELEASE_TAG"
-          fi
-
           mapfile -d '' ASSETS < <(find release-artifacts -type f \
             ! -name 'updater-fragment-*.json' \
             ! -name '.DS_Store' \
@@ -613,7 +609,15 @@ jobs:
             exit 1
           fi
 
-          gh release upload "$RELEASE_TAG" "${ASSETS[@]}"
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "${ASSETS[@]}"
+          else
+            # Supplying the files at creation keeps the release in draft
+            # until the installers, updater feed and source archives upload.
+            gh release create "$RELEASE_TAG" "${ASSETS[@]}" --verify-tag \
+              --title "ASCII VJ Remix $RELEASE_TAG" \
+              --notes "[Changes and installation notes](https://github.com/$GITHUB_REPOSITORY/blob/$RELEASE_TAG/docs/releases/RELEASE_${RELEASE_TAG#v}.md)"
+          fi
 
   install-and-updater-smoke:
     name: ${{ matrix.os }} install and updater smoke
@@ -653,8 +657,7 @@ jobs:
       - name: Install Linux smoke prerequisites
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          bash .release-tooling/scripts/install_ubuntu_packages.sh --no-install-recommends \
             avahi-daemon \
             libavahi-client3 \
             libavahi-common3 \

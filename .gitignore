@@ -72,3 +72,5 @@ src-tauri/resources/licenses/
 src-tauri/resources/ffmpeg/*/source/
 src-tauri/resources/ffmpeg/*/COPYING.LGPLv2.1
 src-tauri/resources/ffmpeg/*/LICENSE.md
+src-tauri/resources/youtube/
+src-tauri/tauri.youtube.conf.json

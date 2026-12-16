@@ -25,7 +25,10 @@ as source alongside the packaged executables and libraries.
 
 Set `LDAI_RUNTIME_FILE` to the absolute path of
 `.compliance/appimage-runtime/runtime-x86_64` for both bundling passes. The
-existing linuxdeploy output plugin passes it to appimagetool's `--runtime-file`.
+[linuxdeploy output plugin](https://github.com/linuxdeploy/linuxdeploy-plugin-appimage/blob/536b068787179ea901964bd7dabc7bf61e4941c3/src/main.cpp#L186-L190)
+passes it to appimagetool's `--runtime-file`. The pinned plugin comes from
+the [December 1 rebuild](https://github.com/linuxdeploy/linuxdeploy-plugin-appimage/actions/runs/46669275166)
+with appimagetool 11d54c9.
 Desktop PR CI and release CI perform this setup. Default local development
 packaging remains available; it does not replace the distribution gate.
 
@@ -34,7 +37,7 @@ Linux source staging and the final artifact check share a verifier that rejects
 changed inputs, missing static sources, altered source archives and a runtime
 prefix differing from the source-built executable. The sole permitted change is
 the 16-byte `.digest_md5` format checksum written by
-[the pinned appimagetool](https://github.com/AppImage/appimagetool/blob/8c8c91f/src/appimagetool.c#L1011).
+[the pinned appimagetool](https://github.com/AppImage/appimagetool/blob/11d54c9acc7f246df1398050a4b880314ac76862/src/appimagetool.c#L1473-L1516).
 Its location comes from the hashed source-built ELF; all code and other metadata
 remain byte-identical. The complete installer is hashed and updater-signed.
 After verification, the runtime extracts its own squashfs payload for inspection;

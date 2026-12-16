@@ -273,6 +273,42 @@ Compare rendering against the existing performance gates; do not lower them to
 obtain a latency result. Physical listening, audio-interface/loopback timing,
 system-audio capture and Windows/Linux hardware remain separate manual checks.
 
+### 1.4 playback, copy and 3D checks
+
+- `npm run smoke:static` includes `smoke:video-playback` and
+  `smoke:youtube`. The latter simulates desktop IPC, blocks external traffic
+  and plays local media to check loading indicators, sound controls, pause
+  during a preset change, one-ahead loading, natural ends, wrap, shuffle,
+  cancellation, errors, cache clearing and source changes. A forced missing-codec
+  case checks fallback audio, mute and pause. The package test uses the
+  extracted binaries with an empty search path. It verifies the license
+  manifest, a 104-item fixture capped at 100, separate picture and AAC
+  tracks, FFmpeg merge, FFprobe inspection and non-silent PCM output.
+  `npm run test:media-source-policy` and `npm run test:rust` check identities,
+  inventory, cancellation and cache limits.
+- In a release or the [optional Dev package](CONTRIBUTORS.md#optional-youtube-dev-package),
+  separately check an authorized video, playlist and channel. Confirm the
+  current clip continues while the next loads. Disconnect after **Next ready**
+  and advance. Confirm audio plays once. Pause with Pop Out open, wait at
+  least two seconds and resume. Check wide and portrait frames on a display
+  with a different aspect ratio. Switch to Demo Image and clear the cache.
+  Check a build without helpers hides the YouTube control.
+- On Windows, compare the first presentation and reopen in
+  `NativeOutputStartup` logs for the same installer and runner class.
+  Separate pipeline setup from time spent waiting for the first frame.
+  Run `npm run test:rust -- native_gpu_ -- --ignored --nocapture` or
+  the Windows Desktop workflow for GPU readback across mode changes.
+- `npm run smoke:ascii-copy` checks real glyphs against controlled clipboard
+  outcomes. `npm run smoke:touch` compares resting, active and recovered
+  pixels on WebGL2, offscreen WebGPU and Canvas, plus mouse and keyboard input.
+- On a native GPU host, run
+  `node scripts/cargo_env.mjs test --manifest-path src-tauri/Cargo.toml --lib native_gpu_ -- --ignored`
+  for presentation and coverage readback. Compare an optimized
+  `smoke:ui-perf` run with and without
+  `ASCILINE_UI_PERF_SMOKE_SPATIAL='{"touchEffect":"ripple"}'`. Keep the
+  source, grid and audio settings constant. Record actual preview and
+  presentation rates separately from parameter updates.
+
 ### Renderer Backend Changes
 
 ```bash

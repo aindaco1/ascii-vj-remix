@@ -78,6 +78,7 @@ function shouldUseAnonymousCrossOrigin(url) {
  * @param {string} options.type - Force media type ('video', 'image', 'camera', or 'camera-mix'), auto-detected if omitted
  * @param {boolean} options.loop - Loop video (default: true)
  * @param {boolean} options.muted - Mute video (default: true)
+ * @param {boolean} options.anonymous - Request CORS for a registered local video
  * @returns {Promise<MediaSource>} Resolved media source
  */
 async function loadMediaSource(url, options = {}) {
@@ -188,7 +189,8 @@ async function loadCameraSource(stream, options = {}) {
 
 async function loadVideoSource(url, options = {}) {
     const video = document.createElement('video');
-    if (shouldUseAnonymousCrossOrigin(url)) video.crossOrigin = 'anonymous';
+    // WebKit silences cross-origin media in Web Audio without a CORS-enabled load.
+    if (options.anonymous || shouldUseAnonymousCrossOrigin(url)) video.crossOrigin = 'anonymous';
     video.src = url;
     video.loop = options.loop !== false;
     video.muted = options.muted !== false;

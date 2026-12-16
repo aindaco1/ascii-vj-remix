@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
+import { youtubeSource } from '../renderers/desktop/youtube.js';
 import {
   BUNDLED_DEMO_VIDEO_URLS,
   bundledDemoVideoNativeSource,
@@ -78,5 +79,42 @@ assert.equal(
   ),
   null
 );
+
+// Send one canonical identity to the native media command.
+assert.deepEqual(youtubeSource('youtube.com/@example/videos'),{kind:'handle',id:'example'});
+assert.deepEqual(youtubeSource('https://youtube.com/channel/UC1234567890123456789012'),{kind:'channel',id:'UC1234567890123456789012'});
+for (const path of ['playlist?list=PL1234567890','watch?v=aZ1_2-3XYZ4&list=PL1234567890']) {
+  assert.deepEqual(youtubeSource('https://youtube.com/' + path),{kind:'playlist',id:'PL1234567890'});
+}
+assert.equal(youtubeSource('  '), undefined);
+for (const link of [
+  'https://youtube.com/watch?v=aZ1_2-3XYZ4',
+  'https://www.youtube.com/watch?v=aZ1_2-3XYZ4&t=30s',
+  'https://m.youtube.com/shorts/aZ1_2-3XYZ4?si=ignored',
+  'https://youtube.com/live/aZ1_2-3XYZ4',
+  ' https://youtu.be/aZ1_2-3XYZ4#t=2s ',
+  'https://youtube.com/embed/aZ1_2-3XYZ4'
+]) assert.deepEqual(youtubeSource(link), {kind:'video',id:'aZ1_2-3XYZ4'}, link);
+for (const link of [
+  'aZ1_2-3XYZ4',
+  'http://youtu.be/aZ1_2-3XYZ4',
+  'javascript:alert(1)',
+  'https://youtube.com.evil.example/watch?v=aZ1_2-3XYZ4',
+  'https://evil.example@youtu.be/aZ1_2-3XYZ4',
+  'https://youtu.be@evil.example/aZ1_2-3XYZ4',
+  'https://evil.example/https://youtu.be/aZ1_2-3XYZ4',
+  'https://%79outu.be/aZ1_2-3XYZ4',
+  'https:///youtu.be/aZ1_2-3XYZ4',
+  'https://youtu.be:8080/aZ1_2-3XYZ4',
+  'https://youtube.com/playlist?list=short',
+  'https://youtube.com/playlist?list=PL012345678&list=PL012345678',
+  'https://youtube.com/@bad%2Fname',
+  'https://youtube.com/@bad/live',
+  'https://youtube.com/watch?v=aZ1_2-3XYZ4&v=aaaaaaaaaaa',
+  'https://youtube.com/watch?v=aZ1_2%2F3XYZ4',
+  'https://youtube.com/shorts/aZ1_2-3XYZ4/more',
+  'https://youtu.be/aZ1_2-3XYZ',
+  'https://youtu.be/aZ1_2-3XYZ45'
+]) assert.equal(youtubeSource(link), undefined, link);
 
 console.log('Media source platform policy tests passed.');

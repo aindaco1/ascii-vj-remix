@@ -15,15 +15,63 @@ Start with the [install guide](../README.md#install-guide) and
 - Built-in H.264/MP4 Demo Video on macOS and Windows, with a matching VP8/WebM
   asset selected on clean Linux installations.
 - User-selected local image and video files.
+- [YouTube queue](#youtube-queue) in desktop releases.
 - MKV selection support in the desktop file picker. If the platform webview
   cannot decode the built-in demo or a selected video, the desktop app retries
-  it through the bundled FFmpeg path.
+  it through the bundled FFmpeg path. Target FPS controls rendering speed.
+  The clip runs on its own clock. With Loop off the last frame stays visible.
 - Local webcam/camera input.
 - Multiple simultaneous cameras when the operating system and desktop runtime
   allow it.
 - Camera mixer layouts: grid, split row, stack, and picture-in-picture.
 - Camera controls appear directly under the Source panel while Camera is active.
 - Static media and camera frames stay local unless you explicitly enable a video sharing output.
+
+### Video playback
+
+Use **Pause** under **Source** to hold the current video frame and silence
+its audio. **Play** resumes from that position. The renderer and visual
+effects keep running, including in Pop Out. The main **Stop** button still
+stops the renderer.
+
+**Mute**, **Unmute** and the volume slider control the video's soundtrack.
+The same settings appear under **Playback**. Audio Reactivity controls the
+response of visual effects to sound. Local files using the raw FFmpeg fallback
+show **No audio**. The YouTube queue has a separate audio decoder for this
+case and retains its volume controls.
+
+### YouTube queue
+
+Open **Source → YouTube**, paste a link and choose **Load and play**.
+Use only recordings you have permission to download and remix. Check
+[YouTube's terms](https://www.youtube.com/static?template=terms) for restrictions
+on automated access and downloads. The desktop packages for Apple
+silicon, Windows x64 and Linux x64 include yt-dlp, its Python runtime, the
+JavaScript solver, Deno, FFmpeg and FFprobe. No extra helper install or
+first-run tool download is needed. The app still needs a supported operating
+system and an internet connection to load new recordings.
+
+- A video, Short or youtu.be link loads one recording. A playlist link or
+  watch link with `list=` loads the playlist. For a channel, use its
+  `/@handle` or `/channel/UC…` link. Remix reads up to 100 entries from
+  the playlist or the channel's Videos tab.
+- A moving bar in the queue and Source panel indicates loading. The first
+  recording downloads before playback starts. Remix selects MP4
+  up to 720p and accepts clips up to 512 MiB. While it plays, the next
+  clip downloads. **Next ready** means you can switch without waiting for
+  that download. Large files and slow networks can leave a gap.
+- YouTube starts with sound enabled at the current volume. Your YouTube
+  mute choice lasts for this session. Returning to local media restores
+  its mute setting. If autoplay starts silently, choose **Unmute**.
+- Use **Prev** and **Next**, or click the position between them to choose
+  a clip. **Shuffle next** rearranges upcoming clips. **Loop** repeats a
+  single video or wraps the whole queue. Preset playlists work independently.
+- **Cancel loading** stops pending work. If a clip is unavailable, choose
+  another row. Live streams, sign-in and private videos are unsupported.
+  YouTube may also limit access to public videos.
+- The queue lasts for this session. Remix keeps up to eight completed
+  recordings totaling up to 1 GiB on this Mac. **Clear cache** keeps the
+  current clip. Switch to a different source first to clear everything.
 
 ### Native Video Sharing
 
@@ -99,6 +147,49 @@ NDI® is a registered trademark of Vizrt NDI AB. [About NDI](https://ndi.video/)
   while its lookup and cycling ranges stay intact; fixed glyph colors keep
   their chosen color.
 - Stats overlay is enabled by default and remains user-controlled.
+
+### Copy as ASCII text
+
+Select the clipboard icon next to Screenshot while a glyph frame is visible.
+Paste into a monospaced editor with wrapping off. Each cell contributes a
+character, including spaces for fully transparent cells. Unicode glyphs keep
+their original characters. Some fonts display wide characters across two
+columns. The text captures the grid before 3D movement. Use Screenshot to
+keep colors, camera angle and depth. Copy is disabled for solid and pixel
+output, stopped or unavailable frames, and crossfades.
+
+If clipboard access fails, press **⌘C** or **Ctrl+C** in the preselected
+text dialog. Escape closes the dialog and returns focus to Copy.
+
+### Interactive 3D cells
+
+Start with **Space / Motion → 3D touch → View only**. Bright cells stand
+higher. Adjust **Cell depth**, choose **Columns** or **Floating tiles** and
+try **Auto orbit** for a slow camera move. Select an effect in the same menu
+and set its strength with **Touch power**. The preview controls the audience
+view. Choose **Off** to return to the original picture.
+
+| Effect | Live action |
+| --- | --- |
+| Hole | Hover to swirl nearby cells. Click to pull the whole picture in and burst back out. |
+| Bump | Move over the grid to raise a mound, or tap to pulse it. |
+| Repel | Push cells away from the pointer, or tap for a short shove. |
+| Ripple | Click to send a wave across the grid. |
+| Blast | Click to toss nearby cells into the air. They tumble, land and slide home. |
+| Melt | Click to make dark cells drip down and reform while brighter cells hold their position. |
+
+A new click or tap replaces the current gesture, including during a preset
+transition. **Trigger at center** works
+without a pointer. Drag to orbit, Shift-drag or right-drag to pan, and scroll
+or pinch to zoom. With the preview focused, use arrows to orbit, Shift +
+arrows to pan, **+** and **−** to zoom, **Home** to reset the view and
+**Enter** or **Space** to trigger the center. **Freeze scene** holds the
+motion while video continues. **Reset scene / trails** also clears the
+gesture and centers the camera.
+
+The 3D controls stay with you when changing presets. Pointer coordinates and
+camera position last only for the session. If performance drops, reduce
+Columns or switch off 3D touch. Canvas uses a simpler projection.
 
 ### Presets and Live Controls
 
@@ -209,6 +300,9 @@ They do not include those artists' images or authored scene animations.
 
 - Pop Out creates a separate output window intended for a projector, capture
   card, or secondary display.
+- Pop Out fits the entire rendered frame in the display. A different display
+  aspect ratio leaves margins above and below or on the sides. Video audio
+  plays once from the main window.
 - The main control window remains visible and interactive.
 - The desktop output window is native, not a second heavyweight duplicated UI
   surface.
@@ -479,8 +573,12 @@ ASCII VJ Remix is designed to be local-first.
   is visible to the network service.
 - The packaged app does not download renderer assets, fonts, codecs, models, or
   media providers at runtime.
-- Intentional internet paths are limited to the Tauri updater and production-only
-  reviewed/sanitized crash reports.
+- The standard desktop app uses the internet for the updater and reviewed
+  production crash reports. Loading a YouTube
+  link sends the requested IDs and normal connection information to YouTube
+  and its media servers. The helper uses no browser cookies or account.
+- **Copy as ASCII text** writes a single plain-text frame to your system
+  clipboard. The app never reads your clipboard.
 - Crash reports exclude local media diagnostics and arbitrary logs. Renderer
   failures include only bounded, sanitized preset/backend events so users can
   review and send enough context to diagnose a fallback.

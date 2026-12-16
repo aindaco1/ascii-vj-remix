@@ -103,6 +103,7 @@ const EXPECTED_MIDI_HARDWARE_COMMANDS = new Set([
 ]);
 
 const NON_FATAL_DIAGNOSTIC_COMMANDS = new Set([
+    'youtube_media',
     'record_media_diagnostic'
 ]);
 
@@ -198,27 +199,29 @@ function redactDiagnosticText(value) {
         .slice(0, 1000);
 }
 
+async function youtubeMedia(request) {
+    const result = await invokeTauri('youtube_media', { request });
+    return request.action === 'prepare' ? registeredFile(result) : result;
+}
+
 async function openTauriMediaFile() {
     if (!isTauriRuntime()) return { available: false, file: null };
-
     const selected = await invokeTauri('select_media_file');
-    if (!selected) return { available: true, file: null };
+    return { available: true, file: selected ? registeredFile(selected) : null };
+}
 
-    const selectedPath = selected.path || '';
-    const name = selected.name || baseName(selectedPath);
-    const url = selected.assetUrl || (selectedPath ? convertFileSrc(selectedPath) : '');
+function registeredFile(selected) {
+    const path = selected.path || '';
+    const name = selected.name || baseName(path);
     return {
-        available: true,
-        file: {
-            id: selected.id,
-            provider: 'tauri',
-            url,
-            name,
-            size: selected.size ?? null,
-            lastModified: selected.lastModified ?? null,
-            type: selected.type || '',
-            mediaType: selected.mediaType || mediaTypeFromName(name)
-        }
+        id: selected.id,
+        provider: 'tauri',
+        url: selected.assetUrl || (path ? convertFileSrc(path) : ''),
+        name,
+        size: selected.size ?? null,
+        lastModified: selected.lastModified ?? null,
+        type: selected.type || '',
+        mediaType: selected.mediaType || mediaTypeFromName(name)
     };
 }
 
@@ -681,6 +684,7 @@ export {
     listTauriMidiPorts,
     listTauriOutputDisplays,
     openTauriMediaFile,
+    youtubeMedia,
     openTauriOutputWindow,
     probeTauriMediaFile,
     readTauriInputAudioFeatures,

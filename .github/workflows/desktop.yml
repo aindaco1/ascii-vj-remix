@@ -13,6 +13,9 @@ jobs:
   static-and-tauri:
     name: ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
+    env:
+      # Keep release rehearsal installers on the runner.
+      YOUTUBE_CANDIDATE: ${{ github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/') }}
     strategy:
       fail-fast: false
       matrix:
@@ -48,13 +51,13 @@ jobs:
       - name: Install Linux Tauri prerequisites
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          bash scripts/install_ubuntu_packages.sh --no-install-recommends \
             avahi-daemon \
             libavahi-client3 \
             libavahi-common3 \
             build-essential \
             ca-certificates \
+            libarchive-tools unzip \
             curl \
             libwebkit2gtk-4.1-dev \
             libayatana-appindicator3-dev \
@@ -101,12 +104,16 @@ jobs:
 
       - name: Verify Windows renderer and playback regressions
         id: static-smoke
+        shell: pwsh
         if: runner.os == 'Windows'
         env:
           SMOKE_DIAGNOSTICS_DIR: tmp-smoke-static
         run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          node scripts/cargo_env.mjs test --manifest-path src-tauri/Cargo.toml --lib native_gpu_ -- --ignored --nocapture
           node scripts/smoke_static_pages.mjs
           node scripts/smoke_video_playback.mjs
+          node scripts/smoke_youtube.mjs
 
       - name: Upload Windows smoke failure diagnostics
         if: failure() && steps.static-smoke.outcome == 'failure'
@@ -147,12 +154,39 @@ jobs:
         shell: bash
         run: npm run ffmpeg:build-sidecar
 
+      - name: Build and test self-contained YouTube candidate on Mac
+        if: env.YOUTUBE_CANDIDATE == 'true' && runner.os == 'macOS'
+        env:
+          ASCILINE_CODESIGN_IDENTITY: '-'
+          ASCILINE_ALLOW_ADHOC_LOCAL: '1'
+        run: |
+          npm run ffmpeg:build-sidecar
+          npm run licenses:sources
+          npm run bundle:youtube:dev
+          npm run check:distribution -- --sources-only
+
+      - name: Build and test self-contained YouTube candidate on Windows
+        shell: pwsh
+        if: runner.os == 'Windows' && env.YOUTUBE_CANDIDATE == 'true'
+        env:
+          ASCILINE_YOUTUBE_RELEASE: '1'
+          REMIX_INSTALL_TEST: '1'
+          REMIX_RUNNER: ${{ runner.environment }}
+        run: |
+          npm run licenses:sources
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run bundle:youtube:ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run check:windows-gui
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run check:distribution -- --sources-only
+
       - name: Build unsigned Windows test installer
-        if: runner.os == 'Windows' && github.event_name == 'pull_request'
+        if: runner.os == 'Windows' && github.event_name == 'pull_request' && env.YOUTUBE_CANDIDATE != 'true'
         run: npm run bundle:test
 
       - name: Upload unsigned Windows test installer
-        if: runner.os == 'Windows' && github.event_name == 'pull_request'
+        if: env.YOUTUBE_CANDIDATE != 'true' && runner.os == 'Windows' && github.event_name == 'pull_request'
         uses: actions/upload-artifact@v7
         with:
           name: ascii-vj-remix-windows-test-${{ github.sha }}
@@ -166,8 +200,7 @@ jobs:
         if: runner.os == 'Linux' && github.event_name == 'pull_request'
         run: |
           sudo sed -i "s/^Types: deb$/Types: deb deb-src/" /etc/apt/sources.list.d/ubuntu.sources
-          sudo apt-get update
-          sudo apt-get install -y 7zip ubuntu-dev-tools
+          bash scripts/install_ubuntu_packages.sh 7zip ubuntu-dev-tools
           sevenzip=$(command -v 7zz || command -v 7z)
           echo "ASCII_SEVENZIP=$sevenzip" >> "$GITHUB_ENV"
           node scripts/stage_appimage_runtime.mjs
@@ -177,20 +210,34 @@ jobs:
       - name: Build unsigned Linux test packages
         id: linux-bundle
         if: runner.os == 'Linux' && github.event_name == 'pull_request'
-        run: npm run bundle:test:linux
+        run: |
+          if [[ "$YOUTUBE_CANDIDATE" == true ]]; then
+            ASCILINE_YOUTUBE_RELEASE=1 REMIX_INSTALL_TEST=1 npm run bundle:youtube:ci
+          else
+            npm run bundle:test:linux
+          fi
 
       - name: Verify Linux distribution source and notice payload
         if: runner.os == 'Linux' && github.event_name == 'pull_request'
         run: |
+          config=(--config src-tauri/tauri.dev.conf.json)
+          if [[ "$YOUTUBE_CANDIDATE" == true ]]; then
+            export ASCILINE_YOUTUBE_RELEASE=1 REMIX_INSTALL_TEST=1
+            config=()
+          fi
           node scripts/stage_linux_sources.mjs
           node scripts/stage_distribution_licenses.mjs
-          npm run tauri -- bundle --config src-tauri/tauri.dev.conf.json --ci
+          npm run tauri -- bundle "${config[@]}" --ci
           npm run check:distribution
+          if [[ "$YOUTUBE_CANDIDATE" == true ]]; then
+            node scripts/test_youtube_package.mjs
+            bash scripts/test_youtube_linux_install.sh
+          fi
 
       - name: Upload unsigned Linux test packages
         # Retain inspection inputs after a later source/notice check fails.
         # These test artifacts do not authorize publication; the job must pass.
-        if: always() && runner.os == 'Linux' && github.event_name == 'pull_request' && steps.linux-bundle.outcome == 'success'
+        if: env.YOUTUBE_CANDIDATE != 'true' && always() && runner.os == 'Linux' && github.event_name == 'pull_request' && steps.linux-bundle.outcome == 'success'
         uses: actions/upload-artifact@v7
         with:
           name: ascii-vj-remix-linux-test-${{ github.sha }}
@@ -210,6 +257,7 @@ jobs:
           ASCILINE_NATIVE_OUTPUT_REPORT_PATH: tmp-smoke-native/report.json
         run: |
           if [[ "$RUNNER_OS" == "Linux" ]]; then
+            if [[ "$YOUTUBE_CANDIDATE" == true ]]; then export ASCILINE_REQUIRE_YOUTUBE=1; fi
             images=(src-tauri/target/release/bundle/appimage/*.AppImage)
             test "${#images[@]}" -eq 1
             export ASCILINE_SOURCE_APP="$GITHUB_WORKSPACE/${images[0]}"

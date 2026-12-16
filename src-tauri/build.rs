@@ -35,6 +35,7 @@ fn main() {
             "write_video_io_frame",
             "read_video_io_frame",
             "open_video_io_popout",
+            "youtube_media",
             "select_media_file",
             "list_media_files",
             "forget_media_file",

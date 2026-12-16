@@ -55,16 +55,21 @@
                 <div class="preview-toolbar">
                     <div>
                         <strong id="active-preset-label">Classic Camera ASCII</strong>
+                        <span id="screenshot-status" class="screenshot-status" role="status" aria-live="polite" aria-atomic="true"></span>
                         <span id="source-label">Demo Image</span>
                     </div>
                     <div class="preview-toolbar-right">
+                        <button id="copy-ascii" class="icon-button" type="button" title="Copy as ASCII text" aria-label="Copy as ASCII text" disabled>
+                            <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M7 6H4v15h16V6h-3M8 3h8v5H8zM8 12h8M12 12v6"></path>
+                            </svg>
+                        </button>
                         <button id="take-screenshot" class="icon-button" type="button" title="Save screenshot to Desktop" aria-label="Save screenshot to Desktop">
                             <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M4 7.5h3l1.4-2h7.2l1.4 2h3v11H4z"></path>
                                 <circle cx="12" cy="13" r="3.4"></circle>
                             </svg>
                         </button>
-                        <span id="screenshot-status" class="screenshot-status" role="status" aria-live="polite" aria-atomic="true"></span>
                         <button id="popout-window" type="button">Pop Out</button>
                         <label class="field compact output-display-field">
                             <span>Output</span>
@@ -106,7 +111,19 @@
                     </div>
                     <div class="source-actions">
                         <button id="add-custom-file" type="button">Add Custom File</button>
+                        <button id="youtube-import" type="button" aria-haspopup="dialog" aria-controls="youtube-dialog" hidden>YouTube</button>
                         <input id="local-media-file" class="visually-hidden" type="file" accept=".mp4,.webm,.mkv,.jpg,.jpeg,.png,.gif,.svg,video/mp4,video/webm,video/x-matroska,image/jpeg,image/png,image/gif,image/svg+xml" tabindex="-1" aria-hidden="true">
+                    </div>
+                    <div id="youtube-bar" hidden>
+                        <button id="youtube-prev" type="button" aria-label="Previous YouTube video">Prev</button>
+                        <button id="youtube-current" type="button" aria-haspopup="dialog" aria-controls="youtube-dialog">Queue</button>
+                        <button id="youtube-next" type="button" aria-label="Next YouTube video">Next</button>
+                        <div class="youtube-progress" role="progressbar" aria-label="Loading YouTube" hidden></div>
+                    </div>
+                    <div id="video-controls" class="source-actions" role="group" aria-label="Video playback" hidden>
+                        <button id="video-playback" type="button">Pause</button>
+                        <button id="video-mute" type="button">Unmute</button>
+                        <input id="video-volume" type="range" min="0" max="1" step="0.01" aria-label="Video volume">
                     </div>
                 </section>
 
@@ -249,6 +266,39 @@
             </aside>
         </main>
     </div>
+
+    <dialog id="youtube-dialog" aria-labelledby="youtube-title" aria-describedby="youtube-help">
+        <form method="dialog" class="panel-heading">
+            <h2 id="youtube-title">YouTube queue</h2>
+            <button type="submit">Close</button>
+        </form>
+        <p id="youtube-help">Use only when YouTube permits automated access and you have permission to download and remix the recording. Remix caches videos locally and loads the next one during playback.</p>
+        <form id="youtube-form" autocomplete="off">
+            <label class="field">
+                <span>Video, playlist or channel</span>
+                <input id="youtube-link" type="text" inputmode="url" autocapitalize="off" spellcheck="false" maxlength="2048" placeholder="Paste a YouTube link" required autofocus>
+            </label>
+            <button id="youtube-play" type="submit">Load and play</button>
+        </form>
+        <p id="youtube-status" role="status"></p>
+        <div class="youtube-progress" role="progressbar" aria-label="Loading YouTube" hidden></div>
+        <select id="youtube-list" aria-label="Play a queued video" size="6" hidden></select>
+        <div class="source-actions">
+            <button id="youtube-shuffle" type="button" disabled>Shuffle next</button>
+            <button id="youtube-cancel" type="button" disabled>Cancel loading</button>
+            <button id="youtube-clear" type="button">Clear cache</button>
+        </div>
+        <small>Up to 100 videos · 720p · 512 MiB each. Loop repeats the queue.</small>
+    </dialog>
+
+    <dialog id="copy-ascii-dialog" aria-labelledby="copy-ascii-title" aria-describedby="copy-ascii-help">
+        <form method="dialog" class="panel-heading">
+            <h2 id="copy-ascii-title">Copy as ASCII text</h2>
+            <button type="submit">Close</button>
+        </form>
+        <p id="copy-ascii-help">Clipboard access unavailable. Press ⌘C or Ctrl+C to copy the selected frame.</p>
+        <textarea id="copy-ascii-text" aria-label="Frame text" autofocus readonly spellcheck="false" wrap="off"></textarea>
+    </dialog>
 
     <div id="crash-report-dialog" class="crash-report-dialog" role="dialog" aria-modal="true" aria-labelledby="crash-report-title" hidden>
         <section class="crash-report-panel">

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
@@ -41,7 +42,7 @@ export function verifyAppImageRuntime({ image, offset, runtime, evidence, source
       !Number.isSafeInteger(offset) || offset !== runtime.length || offset >= image.length) {
     throw new Error("AppImage runtime does not match its corresponding source build");
   }
-  // appimagetool 8c8c91f writes only its format checksum into this 16-byte
+  // The pinned appimagetool writes only its format checksum into this 16-byte
   // section. Preserve byte-for-byte checking of all executable code and other
   // metadata; the complete installer is separately hashed and updater-signed.
   const digest = digestSection(runtime), packaged = Buffer.from(image.subarray(0, offset));
@@ -81,7 +82,13 @@ export function isElf(bytes) {
 }
 
 // These have independent app/FFmpeg/NDI source and component-notice gates.
-export function separatelyCoveredElf(relative) {
+export function separatelyCoveredElf(relative, data) {
+  // Only skip distro lookup for the exact pinned standalone executables.
+  const product = process.env.ASCILINE_YOUTUBE_RELEASE === "1" ? "ascii-vj-remix" :
+    process.env.ASCILINE_YOUTUBE_DEV === "1" ? "ascii-vj-remix-dev" : null;
+  if (product && ['yt-dlp', 'deno'].some(name => relative.endsWith(`/usr/libexec/${product}/youtube/${name}`))) {
+    return sha256(data) === sha256(readFileSync(path.join("src-tauri/resources/youtube", path.basename(relative))));
+  }
   return /(?:^|\/)usr\/bin\/ascii-vj-remix$/.test(relative) ||
     /\/ffmpeg\/linux-x86_64\/bin\/(ffmpeg|ffprobe)$/.test(relative) ||
     /^libndi\.so(?:\.|$)/.test(path.basename(relative));

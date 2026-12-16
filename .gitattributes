@@ -1,0 +1,5 @@
+# Keep the upstream license bytes identical to their recorded hashes.
+third_party/youtube/* text eol=lf
+third_party/youtube/yt-dlp-THIRD_PARTY_LICENSES.txt -whitespace
+third_party/youtube/*.gz binary
+third_party/youtube/Deno-TypeScript-*.txt -text -whitespace

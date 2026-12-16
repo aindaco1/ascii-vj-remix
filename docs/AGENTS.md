@@ -63,7 +63,7 @@ ASCII/cell visuals.
 - Runtime must be local-first and offline by default.
 - Do not add CDN, hosted font, hosted decoder, telemetry, or online runtime
   dependencies.
-- Intentional online runtime paths are limited to the production app's bounded
+- Standard online runtime paths are limited to the production app's bounded
   release-metadata check for signed updater artifacts at launch, explicit
   updater download/install actions, and production-only reviewed/sanitized
   crash report submission. Explicitly configured macOS licensing pilot builds
@@ -72,6 +72,9 @@ ASCII/cell visuals.
   See [pilot boundaries](proposals/software-licensing-pilot.md). User-enabled NDI® discovery/input/output is an
   explicit LAN video-sharing path; Syphon is local to the Mac. See
   [native transport security](SECURITY.md#native-video-transport-boundary).
+- Only the bundled YouTube Dev candidates may retrieve user-requested
+  recordings. Keep helper arguments and URL construction in Rust, with typed
+  IDs, no credentials and no remote webview access. Use the local media registry.
 - Preserve the app name: ASCII VJ Remix.
 - Preserve the native app direction for macOS, Windows, and Linux.
 - Do not reframe browser mode as the product. Browser/Vite paths are useful for

@@ -1,3 +1,5 @@
+import touchGeometry from '../../../../shared/touch-geometry.wgsl.js';
+import { TOUCH_FLOATS, touchUniforms } from '../../../../shared/touch.js';
 import { spatialWGSL } from '../../../../shared/spatial-shader.js';
 import { SPATIAL_UNIFORM_FLOATS, spatialParams, fillSpatialUniforms } from '../../../../shared/spatial.js';
 import { activeGlyphRamp } from '../../../../shared/character-sets.js';
@@ -259,13 +261,21 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
 
 // Render pass (shared for both video and image)
 const RENDER_PASS_WGSL = `
+${touchGeometry}
 struct VertexOutput {
     @builtin(position) position: vec4<f32>,
     @location(0) texCoord: vec2<f32>,
+    @location(1) light: f32,
 };
 
 @vertex
-fn vertexMain(@builtin(vertex_index) vertexIndex: u32) -> VertexOutput {
+fn vertexMain(@builtin(vertex_index) vertexIndex: u32, @builtin(instance_index) instance: u32) -> VertexOutput {
+    if (params.touch.x > 0.0) {
+        let cell = vec2i(i32(instance % params.cols), i32(instance / params.cols));
+        let v = touchVertex(i32(vertexIndex), vec2f(cell), vec2f(f32(params.cols), f32(params.rows)),
+            f32(params.canvasW) / f32(params.canvasH), textureLoad(cellColorTex, cell, 0).rgb, params.touch, params.hit, params.camera, params.zoom);
+        return VertexOutput(v.position, v.uv, v.light);
+    }
     var positions = array<vec2<f32>, 3>(
         vec2<f32>(-1.0, -3.0),
         vec2<f32>(-1.0, 1.0),
@@ -280,6 +290,7 @@ fn vertexMain(@builtin(vertex_index) vertexIndex: u32) -> VertexOutput {
     var output: VertexOutput;
     output.position = vec4<f32>(positions[vertexIndex], 0.0, 1.0);
     output.texCoord = texCoords[vertexIndex];
+    output.light = 1.0;
     return output;
 }
 
@@ -298,6 +309,10 @@ struct RenderParams {
     _pad0: u32,
     _pad1: u32,
     _pad2: u32,
+    touch: vec4f,
+    hit: vec4f,
+    camera: vec4f,
+    zoom: f32,
 };
 
 @group(0) @binding(0) var cellColorTex: texture_2d<f32>;
@@ -314,7 +329,7 @@ fn unpackColor(value: u32) -> vec3<f32> {
 }
 
 @fragment
-fn fragmentMain(@location(0) texCoord: vec2<f32>) -> @location(0) vec4<f32> {
+fn fragmentMain(@location(0) texCoord: vec2<f32>, @location(1) light: f32) -> @location(0) vec4<f32> {
     let pixelX = texCoord.x * f32(params.canvasW);
     let pixelY = texCoord.y * f32(params.canvasH);
 
@@ -325,8 +340,9 @@ fn fragmentMain(@location(0) texCoord: vec2<f32>) -> @location(0) vec4<f32> {
 
     let cell = textureLoad(cellColorTex, vec2<i32>(i32(cx), i32(cy)), 0);
     let coverage = textureLoad(coverageTex, vec2<i32>(i32(cx), i32(cy)), 0).r;
-    if (params.glyphMode == 0u || params.glyphCount == 0u) {
-        return vec4<f32>(cell.rgb * coverage, coverage);
+    if (params.touch.x > 0.0 && coverage <= 0.0) { discard; }
+    if (light < 0.9 || params.glyphMode == 0u || params.glyphCount == 0u) {
+        return vec4<f32>(cell.rgb * light * coverage, coverage);
     }
     let localX = pixelX - f32(cellX * params.cellW);
     let localY = pixelY - f32(cellY * params.cellH);
@@ -449,7 +465,8 @@ export class WebGPURenderer {
         this.renderBindGroup = null;
         this.paramsData = new ArrayBuffer(112);
         this.paramsView = new DataView(this.paramsData);
-        this.renderData = new ArrayBuffer(64);
+        this.renderData = new ArrayBuffer(64 + TOUCH_FLOATS * 4);
+        this.touchData = new Float32Array(this.renderData, 64, TOUCH_FLOATS);
         this.renderView = new DataView(this.renderData);
         this.featureResourceKey = '';
         this.glyphInputKey = '';
@@ -498,19 +515,21 @@ export class WebGPURenderer {
             const module = this.device.createShaderModule({code: this.usesExternalVideoTexture ? CELL_PASS_VIDEO_WGSL : CELL_PASS_IMAGE_WGSL});
             return this.device.createComputePipelineAsync({layout: 'auto', compute: {module, entryPoint: 'main'}});
         });
-        const render = cachedGpuPipeline(this.device, `render:${format}`, () => {
+        const render = touch => cachedGpuPipeline(this.device, `render:${format}:${touch}`, () => {
             const module = this.device.createShaderModule({code: RENDER_PASS_WGSL});
             return this.device.createRenderPipelineAsync({layout: 'auto',
                 vertex: {module, entryPoint: 'vertexMain'},
                 fragment: {module, entryPoint: 'fragmentMain', targets: [{format}]},
+                depthStencil: touch ? {format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less'} : undefined,
                 primitive: {topology: 'triangle-list'}});
         });
-        const [computePipeline, renderPipeline] = await Promise.all([
-            compute, render, this.usesExternalVideoTexture ? null : this._uploadImageTexture()
+        const [computePipeline, renderPipeline, touchPipeline] = await Promise.all([
+            compute, render(false), render(true), this.usesExternalVideoTexture ? null : this._uploadImageTexture()
         ]);
         if (this.usesExternalVideoTexture) this.videoComputePipeline = computePipeline;
         else this.imageComputePipeline = computePipeline;
-        this.renderPipeline = renderPipeline;
+        this.flatPipeline = this.renderPipeline = renderPipeline;
+        this.touchPipeline = touchPipeline;
 
         this._createCellTexture();
 
@@ -521,7 +540,7 @@ export class WebGPURenderer {
         });
 
         this.renderParamsBuffer = this.device.createBuffer({
-            size: 64,
+            size: this.renderData.byteLength,
             usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
         });
 
@@ -618,6 +637,7 @@ export class WebGPURenderer {
     }
 
     _createCellTexture() {
+        this.frameGlyphRamp = null;
         if (this.cellColorTexture) this.cellColorTexture.destroy();
         this.cellColorTexture = this.device.createTexture({
             size: [this.cols, this.rows],
@@ -632,7 +652,7 @@ export class WebGPURenderer {
         this.nextHistoryTexture = this.device.createTexture({size: [this.cols, this.rows], format: 'rgba16float', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING});
         this.nextHistoryView = this.nextHistoryTexture.createView();
         this.coverageTexture?.destroy(); this.nextCoverageTexture?.destroy();
-        const coverage = () => this.device.createTexture({size: [this.cols, this.rows], format: 'rgba16float', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING});
+        const coverage = () => this.device.createTexture({size: [this.cols, this.rows], format: 'rgba16float', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.COPY_SRC});
         this.coverageTexture = coverage(); this.nextCoverageTexture = coverage();
         this.coverageView = this.coverageTexture.createView(); this.nextCoverageView = this.nextCoverageTexture.createView();
         this.spatialState = {};
@@ -709,6 +729,7 @@ export class WebGPURenderer {
         const key = `${enabled}:${Array.from(ramp).join(',')}:${this.glyphColorMode}:${this.glyphColor}:${this.backgroundColor}`;
         if (!force && key === this.glyphResourceKey) return;
         this.glyphResourceKey = key;
+        this.uploadedGlyphRamp = null;
 
         if (!enabled) {
             this.loadedGlyphPages.clear();
@@ -737,6 +758,7 @@ export class WebGPURenderer {
             },
             [GLYPH_RAMP_TEXTURE_WIDTH, GLYPH_RAMP_TEXTURE_HEIGHT, 1]
         );
+        this.uploadedGlyphRamp = ramp;
         if (this.glyphResourceKey === key) this.loadedGlyphPages = new Set(pages);
     }
 
@@ -814,7 +836,23 @@ export class WebGPURenderer {
         rv.setUint32(32, this.glyphColorMode === 'fixed' ? 1 : 0, true);
         rv.setUint32(36, packedColor(this.glyphColor, '#ffffff'), true);
         rv.setUint32(40, packedColor(this.backgroundColor), true);
+        const touch = touchUniforms(this, this.touchData)[0] > 0;
         this.device.queue.writeBuffer(this.renderParamsBuffer, 0, this.renderData);
+        const pipeline = touch ? this.touchPipeline : this.flatPipeline;
+        if (pipeline && pipeline !== this.renderPipeline) {
+            this.renderPipeline = pipeline;
+            this._createStableBindGroups();
+        }
+        const depth = this.touchDepthTexture;
+        if (depth && (!touch || depth.width !== this.canvasWidth || depth.height !== this.canvasHeight)) {
+            depth.destroy();
+            this.touchDepthTexture = this.touchDepthView = null;
+        }
+        if (touch && !this.touchDepthTexture) {
+            this.touchDepthTexture = this.device.createTexture({size: [this.canvasWidth, this.canvasHeight],
+                format: 'depth24plus', usage: GPUTextureUsage.RENDER_ATTACHMENT});
+            this.touchDepthView = this.touchDepthTexture.createView();
+        }
 
         // Create bind groups based on source type
         let computeBG;
@@ -868,6 +906,8 @@ export class WebGPURenderer {
         computePass.end();
 
         const renderPass = encoder.beginRenderPass({
+            depthStencilAttachment: touch ? {view: this.touchDepthView, depthClearValue: 1,
+                depthLoadOp: 'clear', depthStoreOp: 'discard'} : undefined,
             colorAttachments: [{
                 view: this.context.getCurrentTexture().createView(),
                 loadOp: 'clear',
@@ -877,12 +917,14 @@ export class WebGPURenderer {
         });
         renderPass.setPipeline(this.renderPipeline);
         renderPass.setBindGroup(0, renderBG);
-        renderPass.draw(3);
+        if (touch) renderPass.draw(30, this.cols * this.rows);
+        else renderPass.draw(3);
         renderPass.end();
 
 
         this.frameOperation = 'queue-submit';
         this.device.queue.submit([encoder.finish()]);
+        this.frameGlyphRamp = this.uploadedGlyphRamp;
         this.frameCount++;
         [this.coverageTexture, this.nextCoverageTexture] = [this.nextCoverageTexture, this.coverageTexture];
         [this.coverageView, this.nextCoverageView] = [this.nextCoverageView, this.coverageView];
@@ -981,6 +1023,7 @@ export class WebGPURenderer {
         if (this.cellColorTexture) this.cellColorTexture.destroy();
         if (this.imageSourceTexture) this.imageSourceTexture.destroy();
         if (this.paramsBuffer) this.paramsBuffer.destroy();
+        this.touchDepthTexture?.destroy();
         if (this.renderParamsBuffer) this.renderParamsBuffer.destroy();
         if (this.paletteLutBuffer) this.paletteLutBuffer.destroy();
         if (this.featureBuffer) this.featureBuffer.destroy();

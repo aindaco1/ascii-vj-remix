@@ -17,6 +17,7 @@ const Controller = new Function('normalizeParams', 'isCameraParams', 'sendTauriO
 function fixture(windows = true) {
   const app = new Controller();
   Object.assign(app, {
+    sceneTransport: { touch: { x: 0.5, y: 0.5, start: 1 } },
     videoIo: { releaseInput: async () => {} },
     params: { sourceMode: 'static', mediaType: 'camera', mediaUrl: 'camera:' },
     nativeOutputCapabilities: { nativeCameraPreviewBridge: windows },
@@ -49,6 +50,7 @@ assert.equal(app.params.mediaType, 'camera', 'must drain prior IPC before changi
 assert.deepEqual(events, []);
 finishOldSync();
 await Promise.all([image, camera]);
+assert.equal(app.sceneTransport.touch, null, "gestures do not transfer across sources");
 assert.deepEqual(events, [
   'stop-browser-camera', 'native:image', 'preview:image', 'sync:image',
   'native:camera', 'preview:camera', 'sync:camera'

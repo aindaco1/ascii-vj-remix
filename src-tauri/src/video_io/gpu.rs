@@ -348,6 +348,44 @@ mod tests {
     use super::*;
     #[test]
     #[ignore = "Requires a native GPU; run for installed-platform acceptance"]
+    fn native_gpu_output_preserves_all_four_video_edges() {
+        use crate::native_output::{gpu::NativeGpuPresenter, NativeOutputPayload};
+        let mut renderer = NativeGpuPresenter::offscreen(80, 80).unwrap();
+        let device = renderer.device.clone();
+        let queue = renderer.queue.clone();
+        let output = texture(&device, 80, 80);
+        let payload: NativeOutputPayload = serde_json::from_value(serde_json::json!({
+            "params": {"cols": 20, "cellWidth": 1, "cellHeight": 1, "solidMode": true,
+                "autoRows": true, "jitterAmount": 0, "backgroundColor": "#000000"}
+        })).unwrap();
+        for (w, h) in [(80, 40), (40, 80)] {
+            let mut source = None;
+            let mut pixels = vec![];
+            for y in 0..h {
+                for x in 0..w {
+                    let border = x < 8 || y < 8 || x >= w - 8 || y >= h - 8;
+                    let v = if border { 255 } else { 0 };
+                    pixels.extend_from_slice(&[v, v, v, 255]);
+                }
+            }
+            upload(&device, &queue, &mut source, &VideoFrame::new(w, h, pixels).unwrap());
+            renderer.render_texture(source.as_ref().unwrap(), &output, &payload, 0).unwrap();
+            let mut readback = Readback::default();
+            readback.schedule(&device, &queue, &output);
+            device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
+            let frame = readback.take(true).expect("GPU frame");
+            let pixel = |x: usize, y: usize| frame.rgba[(y * 80 + x) * 4];
+            let dx = (80 - w as usize) / 2;
+            let dy = (80 - h as usize) / 2;
+            for (x, y) in [(dx + 2, 40), (77 - dx, 40), (40, dy + 2), (40, 77 - dy)] {
+                assert!(pixel(x, y) > 200, "missing edge at {x},{y} for {w}x{h}");
+            }
+            assert!(pixel(40, 40) < 20 && pixel(2, 2) < 20);
+        }
+    }
+
+    #[test]
+    #[ignore = "Requires a native GPU; run for installed-platform acceptance"]
     fn native_gpu_coverage_and_bounded_readback() {
         use crate::native_output::{
             gpu::NativeGpuPresenter, NativeOutputParams, NativeOutputPayload,
@@ -430,5 +468,48 @@ mod tests {
                 .all(|p| p[3].abs_diff(128) <= 1),
             "Crossfade must not increase partial coverage"
         );
+    }
+
+    #[test]
+    #[ignore = "Requires a native GPU; run for installed-platform acceptance"]
+    fn native_gpu_touch_effects_recover_and_toggle() {
+        use crate::native_output::{gpu::NativeGpuPresenter, NativeOutputPayload};
+        let mut renderer = NativeGpuPresenter::offscreen(192, 96).unwrap();
+        let device = renderer.device.clone();
+        let queue = renderer.queue.clone();
+        let output = texture(&device, 192, 96);
+        let mut source = None;
+        let pixels = (0..192*96).flat_map(|i| [i as u8, (i / 192 * 2) as u8, 80, 255]).collect();
+        upload(&device, &queue, &mut source, &VideoFrame::new(192, 96, pixels).unwrap());
+        let mut readback = Readback::default();
+        let mut render = |mode: &str, effect: &str, age: i32| {
+            let payload: NativeOutputPayload = serde_json::from_value(serde_json::json!({"params":{
+                "cols":32, "rows":16, "autoRows":false, "cellWidth":6, "cellHeight":6, "solidMode":true,
+                "visualMode":mode,
+                "touchEffect":effect, "sceneTouch":{"x":0.47, "y":0.46, "start":0, "frozen":age}
+            }})).unwrap();
+            renderer.render_texture(source.as_ref().unwrap(), &output, &payload, 0).unwrap();
+            readback.schedule(&device, &queue, &output);
+            device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
+            readback.take(true).expect("GPU frame").rgba
+        };
+        let flat = render("flat", "off", 0);
+        let rest = render("flat", "hole", 4000);
+        assert!(rest != flat);
+        let mut previous = Vec::new();
+        for effect in ["hole", "bump", "repel", "ripple", "blast", "melt"] {
+            let moved = render("flat", effect, 380);
+            assert!(moved != rest && !previous.contains(&moved), "{effect} has no distinct motion");
+            previous.push(moved);
+            assert!(render("flat", effect, 4000) == rest, "{effect} did not recover");
+        }
+        // Swap compute pipelines without changing the texture size. Both
+        // history bind groups must still work after switching either way.
+        for _ in 0..2 {
+            assert!(render("city", "off", 0) != flat);
+            assert!(render("city", "hole", 380) != rest);
+            assert!(render("flat", "off", 4000) == flat);
+            assert!(render("flat", "off", 4000) == flat);
+        }
     }
 }

@@ -128,6 +128,23 @@ preparation request alone does not call for merging, tagging or dispatching the
 publishing workflow. Record public signing, installer and updater evidence only
 after those stages actually run.
 
+Release branches exercise the [bundled queue](releases/RELEASE_1.4.0.md#bundled-youtube-queue)
+on disposable CI runners. Installer uploads stay disabled during these tests.
+Keep `ASCILINE_YOUTUBE_RELEASE=1` set for both the production Rust build and
+packaging. Verify the platform source archives alongside the installers.
+When updating Windows Python, verify the signed MSYS2 binary and source
+packages, compare the PKGBUILD digest with each package's .BUILDINFO,
+then update the file inventory, hashes and licenses together. Keep the
+Windows system CRT out of the bundle.
+
+To refresh the Deno notice catalog, extract the pinned Deno archive and run
+`python3 scripts/collect_deno_notices.py PATH_TO_Cargo.lock CACHE_DIR third_party/youtube/Deno-Dependencies.txt.gz`
+with Python 3.11 or newer on the review machine. Inspect unmatched entries
+and verify the dependency versions, V8 and TypeScript notices, tagged source
+trees, and Python source list against yt-dlp's requirements and uv.lock.
+Update [the input hashes](../third_party/youtube/inputs.json) after review.
+Python is only a maintainer tool for this step.
+
 ## Updater Signing
 
 The GitHub Releases updater reads:
@@ -281,8 +298,10 @@ Run `npm run video-io:stage` before desktop checks/builds; CI does this for each
 binary and packaging job. `check:video-io-resources` verifies the staged NDI
 version/hash and notices, including the complete SDK third-party license file. macOS includes NDI and Syphon under Contents/Frameworks
 so Tauri signs nested code before signing the app. Windows/Linux package NDI
-under resources/video-io for the current architecture. Linux deb/rpm metadata
-requires Avahi libraries/service; AppImage users follow the
+under resources/video-io for the current architecture. The Linux deb/rpm
+packages declare the ALSA runtime for audio and Avahi for network discovery.
+Check both package types in fresh containers because the developer packages
+already pull in these libraries on build hosts. AppImage users follow the
 [host setup](USER_GUIDE.md#linux-ndi-sources-do-not-appear). Bundle notices and pinned
 provenance with installers and updater archives. Do not distribute SDK headers,
 NDI Tools or SDK example programs as application dependencies.

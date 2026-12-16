@@ -213,7 +213,8 @@ async function applyState(payload) {
     source = await loadMediaSource(params.mediaUrl, {
         type: params.mediaType,
         loop: params.loop,
-        muted: params.muted,
+        // The main preview owns audio, including when this window is open.
+        muted: true,
         readyTimeoutMs: 8000
     });
     currentSourceKey = nextSourceKey;

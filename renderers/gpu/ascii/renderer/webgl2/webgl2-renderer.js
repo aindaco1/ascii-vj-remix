@@ -1,3 +1,5 @@
+import touchGeometry from '../../../../shared/touch-geometry.wgsl.js';
+import { TOUCH_FLOATS, touchUniforms } from '../../../../shared/touch.js';
 import { spatialGLSL } from '../../../../shared/spatial-shader.js';
 import { SPATIAL_UNIFORM_FLOATS, spatialParams, fillSpatialUniforms } from '../../../../shared/spatial.js';
 import { activeGlyphRamp } from '../../../../shared/character-sets.js';
@@ -195,11 +197,27 @@ void main() {
 }`;
 
 const RENDER_PASS_VERT = `#version 300 es
-in vec2 a_position;
+precision highp float;
+uniform sampler2D u_cellColors;
+uniform vec2 u_gridSize, u_canvasSize;
+uniform vec4 u_touch, u_hit, u_camera;
+uniform float u_zoom;
 out vec2 v_texCoord;
+out float v_light;
+${spatialGLSL(touchGeometry)}
 void main() {
-    gl_Position = vec4(a_position, 0.0, 1.0);
-    v_texCoord = a_position * 0.5 + 0.5;
+    if (u_touch.x > 0.0) {
+        ivec2 cell = ivec2(gl_InstanceID % int(u_gridSize.x), gl_InstanceID / int(u_gridSize.x));
+        vec3 rgb = texelFetch(u_cellColors, ivec2(cell.x, int(u_gridSize.y) - 1 - cell.y), 0).rgb;
+        TouchVertex v = touchVertex(gl_VertexID, vec2(cell), u_gridSize, u_canvasSize.x / u_canvasSize.y, rgb, u_touch, u_hit, u_camera, u_zoom);
+        gl_Position = v.position;
+        v_texCoord = vec2(v.uv.x, 1.0 - v.uv.y);
+        v_light = v.light;
+    } else {
+        v_texCoord = vec2(gl_VertexID == 1 ? 2.0 : 0.0, gl_VertexID == 2 ? 2.0 : 0.0);
+        gl_Position = vec4(v_texCoord * 2.0 - 1.0, 0.0, 1.0);
+        v_light = 1.0;
+    }
 }`;
 
 const RENDER_PASS_FRAG = `#version 300 es
@@ -219,6 +237,8 @@ uniform int u_glyphColorMode;
 uniform vec3 u_glyphColor;
 uniform vec3 u_backgroundColor;
 in vec2 v_texCoord;
+in float v_light;
+uniform vec4 u_touch;
 out vec4 fragColor;
 
 void main() {
@@ -227,8 +247,9 @@ void main() {
     cellCoord = clamp(cellCoord, vec2(0.0), u_gridSize - 1.0);
     vec4 cell = texelFetch(u_cellColors, ivec2(cellCoord), 0);
     float coverage = texelFetch(u_coverage, ivec2(cellCoord), 0).r;
-    if (u_glyphMode == 0 || u_glyphCount <= 0) {
-        fragColor = vec4(cell.rgb * coverage, coverage);
+    if (u_touch.x > 0.0 && coverage <= 0.0) { discard; }
+    if (v_light < 0.9 || u_glyphMode == 0 || u_glyphCount <= 0) {
+        fragColor = vec4(cell.rgb * v_light * coverage, coverage);
         return;
     }
     vec2 local = pixel - cellCoord * u_cellSize;
@@ -432,7 +453,7 @@ export class WebGL2Renderer {
             'u_ditherInvert'
         ]);
         this.renderUniforms = this._uniformLocations(this.renderProgram, [
-            'u_cellColors', 'u_coverage',
+            'u_cellColors', 'u_coverage', 'u_touch', 'u_hit', 'u_camera', 'u_zoom',
             'u_glyphAtlas',
             'u_glyphRamp',
             'u_gridSize',
@@ -568,6 +589,7 @@ export class WebGL2Renderer {
     }
 
     _createCellTexture() {
+        this.frameGlyphRamp = null;
         const gl = this.gl;
         if (this.cellColorTexture) gl.deleteTexture(this.cellColorTexture);
         if (this.cellFramebuffer) gl.deleteFramebuffer(this.cellFramebuffer);
@@ -692,6 +714,7 @@ export class WebGL2Renderer {
             gl.UNSIGNED_INT,
             paddedRamp
         );
+        this.uploadedGlyphRamp = enabled ? ramp : null;
 
         if (!enabled) return;
         for (const page of glyphAtlasPagesForRamp(ramp)) {
@@ -801,8 +824,20 @@ export class WebGL2Renderer {
         gl.bindTexture(gl.TEXTURE_2D, this.glyphRampTexture);
         gl.uniform1i(renderUniforms.u_glyphRamp, 3);
 
-        gl.drawArrays(gl.TRIANGLES, 0, 6);
         gl.bindVertexArray(null);
+        const data = touchUniforms(this, this.touchData ||= new Float32Array(TOUCH_FLOATS));
+        gl.uniform4fv(renderUniforms.u_touch, data, 0, 4);
+        gl.uniform4fv(renderUniforms.u_hit, data, 4, 4);
+        if (data[0] > 0) {
+            gl.uniform4fv(renderUniforms.u_camera, data, 8, 4);
+            gl.uniform1f(renderUniforms.u_zoom, data[12]);
+            gl.enable(gl.DEPTH_TEST);
+            gl.clearColor(0, 0, 0, 0);
+            gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+            gl.drawArraysInstanced(gl.TRIANGLES, 0, 30, this.cols * this.rows);
+            gl.disable(gl.DEPTH_TEST);
+        } else gl.drawArrays(gl.TRIANGLES, 0, 3);
+        this.frameGlyphRamp = this.uploadedGlyphRamp;
     }
 
     renderFrame() {

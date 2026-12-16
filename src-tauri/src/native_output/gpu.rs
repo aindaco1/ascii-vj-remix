@@ -111,12 +111,7 @@ fn sceneHistory(uv: vec2f) -> vec4f {
 
 __SPATIAL__
 __CELL_COLOR__
-@compute @workgroup_size(8, 8)
-fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
-    let cx = gid.x;
-    let cy = gid.y;
-    if (cx >= params.cols || cy >= params.rows) { return; }
-
+fn sourceCell(cx: u32, cy: u32) -> vec4f {
     let cellW = f32(params.srcW) / f32(params.cols);
     let cellH = f32(params.srcH) / f32(params.rows);
     let seed = vec2<f32>(f32(cx) + params.time * params.jitterSpeed * 7.13, f32(cy) + params.time * params.jitterSpeed * 11.71);
@@ -130,21 +125,59 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     }
     let sampleY = clamp(i32(cellCenterY + jitterY), 0, i32(params.srcH) - 1);
 
-    let c = textureLoad(srcTex, vec2<i32>(sampleX, sampleY), 0);
-    let uv = (vec2f(f32(cx), f32(cy)) + 0.5) / vec2f(f32(params.cols), f32(params.rows));
+    return textureLoad(srcTex, vec2<i32>(sampleX, sampleY), 0);
+}
+
+fn storeCell(cx: u32, cy: u32, uv: vec2f, sample: SceneSample, coverage: f32) {
+    let processed = sceneFinish(processColor(sample.color, cx, cy), uv, sample.glyph);
+    let at = vec2i(i32(cx), i32(cy));
+    textureStore(colorOut, at, processed);
+    textureStore(historyOut, at, processed);
+    textureStore(coverageOut, at, vec4f(sceneCoverageFinish(coverage, uv), 0.0, 0.0, 0.0));
+}
+
+fn cellUv(cx: u32, cy: u32) -> vec2f {
+    return (vec2f(f32(cx), f32(cy)) + 0.5) / vec2f(f32(params.cols), f32(params.rows));
+}
+
+// No reference to the procedural ray marchers on the media-only compile path.
+@compute @workgroup_size(8, 8)
+fn media(@builtin(global_invocation_id) gid: vec3<u32>) {
+    if (gid.x >= params.cols || gid.y >= params.rows) { return; }
+    let c = sourceCell(gid.x, gid.y);
+    storeCell(gid.x, gid.y, cellUv(gid.x, gid.y), SceneSample(c.rgb, 0.0), c.a);
+}
+
+@compute @workgroup_size(8, 8)
+fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let cx = gid.x;
+    let cy = gid.y;
+    if (cx >= params.cols || cy >= params.rows) { return; }
+    let c = sourceCell(cx, cy);
+    let uv = cellUv(cx, cy);
     var sample = SceneSample(c.rgb, 0.0);
     if (effect(0).x > 0.0) { sample = sceneSample(uv); }
-    let processed = sceneFinish(processColor(sample.color, cx, cy), uv, sample.glyph);
-    textureStore(colorOut, vec2<i32>(i32(cx), i32(cy)), processed);
-    textureStore(historyOut, vec2<i32>(i32(cx), i32(cy)), processed);
-    textureStore(coverageOut, vec2<i32>(i32(cx), i32(cy)), vec4f(sceneCoverageFinish(c.a, uv), 0.0, 0.0, 0.0));
+    storeCell(cx, cy, uv, sample, c.a);
 }
 "#;
 
 const RENDER_PASS_WGSL: &str = r#"
+__TOUCH__
 struct VertexOutput {
     @builtin(position) position: vec4<f32>,
+    @location(0) uv: vec2f,
+    @location(1) light: f32,
 };
+
+@vertex
+fn touchMain(@builtin(vertex_index) vertexIndex: u32, @builtin(instance_index) instance: u32) -> VertexOutput {
+    let cell = vec2i(i32(instance % params.cols), i32(instance / params.cols));
+    let size = vec2f(f32(params.cols * params.cellW), f32(params.rows * params.cellH));
+    let fit = size / vec2f(f32(params.surfaceW), f32(params.surfaceH));
+    let v = touchVertex(i32(vertexIndex), vec2f(cell), vec2f(f32(params.cols), f32(params.rows)),
+        size.x / size.y, textureLoad(cellColorTex, cell, 0).rgb, params.touch, params.hit, params.camera, params.zoom);
+    return VertexOutput(vec4f(v.position.xy * fit / max(fit.x, fit.y), v.position.zw), v.uv, v.light);
+}
 
 @vertex
 fn vertexMain(@builtin(vertex_index) vertexIndex: u32) -> VertexOutput {
@@ -156,6 +189,7 @@ fn vertexMain(@builtin(vertex_index) vertexIndex: u32) -> VertexOutput {
 
     var output: VertexOutput;
     output.position = vec4<f32>(positions[vertexIndex], 0.0, 1.0);
+    output.light = 1.0;
     return output;
 }
 
@@ -176,6 +210,10 @@ struct RenderParams {
     opacity: f32,
     coverageGlyphs: u32,
     _pad2: u32,
+    touch: vec4f,
+    hit: vec4f,
+    camera: vec4f,
+    zoom: f32,
 };
 
 @group(0) @binding(0) var cellColorTex: texture_2d<f32>;
@@ -193,16 +231,16 @@ fn unpackColor(value: u32) -> vec3<f32> {
 }
 
 @fragment
-fn fragmentMain(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
+fn fragmentMain(@builtin(position) position: vec4<f32>, @location(0) uv: vec2f, @location(1) light: f32) -> @location(0) vec4<f32> {
     let renderW = f32(params.cols * params.cellW);
     let renderH = f32(params.rows * params.cellH);
     let surfaceW = f32(params.surfaceW);
     let surfaceH = f32(params.surfaceH);
-    let scale = max(surfaceW / renderW, surfaceH / renderH);
+    let scale = min(surfaceW / renderW, surfaceH / renderH);
     let offsetX = (surfaceW - renderW * scale) * 0.5;
     let offsetY = (surfaceH - renderH * scale) * 0.5;
-    let renderX = (position.x - offsetX) / scale;
-    let renderY = (position.y - offsetY) / scale;
+    let renderX = select((position.x - offsetX) / scale, uv.x * renderW, params.touch.x > 0.0);
+    let renderY = select((position.y - offsetY) / scale, uv.y * renderH, params.touch.x > 0.0);
 
     if (renderX < 0.0 || renderY < 0.0 || renderX >= renderW || renderY >= renderH) {
         return vec4<f32>(unpackColor(params.backgroundColor), params.opacity);
@@ -214,8 +252,9 @@ fn fragmentMain(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32
     let cy = min(cellY, params.rows - 1u);
     let cell = textureLoad(cellColorTex, vec2<i32>(i32(cx), i32(cy)), 0);
     let coverage = textureLoad(coverageTex, vec2<i32>(i32(cx), i32(cy)), 0).r;
-    if (params.glyphMode == 0u || params.glyphCount == 0u) {
-        return vec4<f32>(cell.rgb, params.opacity * coverage);
+    if (params.touch.x > 0.0 && coverage <= 0.0) { discard; }
+    if (light < 0.9 || params.glyphMode == 0u || params.glyphCount == 0u) {
+        return vec4<f32>(cell.rgb * light, params.opacity * coverage);
     }
 
     var localX = renderX - f32(cellX * params.cellW);
@@ -328,8 +367,11 @@ pub(crate) struct NativeGpuPresenter {
     pub(crate) device: wgpu::Device,
     pub(crate) queue: wgpu::Queue,
     config: wgpu::SurfaceConfiguration,
-    compute_pipeline: wgpu::ComputePipeline,
+    shared: Arc<SharedGpu>,
+    procedural: bool,
     render_pipeline: wgpu::RenderPipeline,
+    touch_pipeline: wgpu::RenderPipeline,
+    touch_depth: Option<(wgpu::Texture, wgpu::TextureView)>,
     spatial_buffer: wgpu::Buffer,
     spatial_history: spatial::History,
     next_history_texture: Option<wgpu::Texture>,
@@ -408,22 +450,49 @@ struct SharedGpu {
     adapter: wgpu::Adapter,
     device: wgpu::Device,
     queue: wgpu::Queue,
-    compute_pipeline: wgpu::ComputePipeline,
+    compute_module: wgpu::ShaderModule,
+    media_pipeline: OnceLock<Result<wgpu::ComputePipeline, String>>,
+    scene_pipeline: OnceLock<Result<wgpu::ComputePipeline, String>>,
     render_module: wgpu::ShaderModule,
-    render_pipelines: Mutex<HashMap<wgpu::TextureFormat, wgpu::RenderPipeline>>,
+    render_pipelines: Mutex<HashMap<(wgpu::TextureFormat, bool), wgpu::RenderPipeline>>,
     alive: Arc<AtomicBool>,
 }
 
 impl SharedGpu {
-    fn render_pipeline(&self, format: wgpu::TextureFormat) -> Result<wgpu::RenderPipeline, String> {
+    fn cells(&self, procedural: bool) -> Result<&wgpu::ComputePipeline, String> {
+        let (cache, entry) = if procedural {
+            (&self.scene_pipeline, "main")
+        } else {
+            (&self.media_pipeline, "media")
+        };
+        cache.get_or_init(|| {
+            let start = Instant::now();
+            let scope = self.device.push_error_scope(wgpu::ErrorFilter::Validation);
+            let pipeline = self.device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+                label: Some("ASCILINE native GPU cell pipeline"),
+                layout: None,
+                module: &self.compute_module,
+                entry_point: Some(entry),
+                compilation_options: Default::default(),
+                cache: None,
+            });
+            if let Some(error) = pollster::block_on(scope.pop()) {
+                return Err(format!("native GPU {entry} pipeline unavailable: {error}"));
+            }
+            eprintln!("[NativeOutputStartup] phase=cells-ready entry={entry} totalMs={}", start.elapsed().as_millis());
+            Ok(pipeline)
+        }).as_ref().map_err(Clone::clone)
+    }
+
+    fn render_pipeline(&self, format: wgpu::TextureFormat, touch: bool) -> Result<wgpu::RenderPipeline, String> {
         let mut pipelines = self.render_pipelines.lock().map_err(|_| "GPU pipeline cache poisoned")?;
-        if let Some(pipeline) = pipelines.get(&format) { return Ok(pipeline.clone()); }
+        if let Some(pipeline) = pipelines.get(&(format, touch)) { return Ok(pipeline.clone()); }
         let validation = self.device.push_error_scope(wgpu::ErrorFilter::Validation);
-        let pipeline = make_render_pipeline(&self.device, &self.render_module, format);
+        let pipeline = make_render_pipeline(&self.device, &self.render_module, format, touch);
         if let Some(error) = pollster::block_on(validation.pop()) {
             return Err(format!("native GPU render pipeline unavailable: {error}"));
         }
-        pipelines.insert(format, pipeline.clone());
+        pipelines.insert((format, touch), pipeline.clone());
         Ok(pipeline)
     }
 }
@@ -458,15 +527,7 @@ fn shared_gpu(surface: Option<&wgpu::Surface<'_>>) -> Result<Arc<SharedGpu>, Str
         });
         let render_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("ASCILINE native GPU render pass"),
-            source: wgpu::ShaderSource::Wgsl(Cow::Borrowed(RENDER_PASS_WGSL)),
-        });
-        let compute_pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-            label: Some("ASCILINE native GPU cell pipeline"),
-            layout: None,
-            module: &compute_module,
-            entry_point: Some("main"),
-            compilation_options: Default::default(),
-            cache: None,
+            source: wgpu::ShaderSource::Wgsl(Cow::Owned(render_shader())),
         });
 
     if let Some(error) = pollster::block_on(validation.pop()) {
@@ -475,29 +536,37 @@ fn shared_gpu(surface: Option<&wgpu::Surface<'_>>) -> Result<Arc<SharedGpu>, Str
     let alive = Arc::new(AtomicBool::new(true));
     let lost = alive.clone();
     device.set_device_lost_callback(move |_, _| { lost.store(false, Ordering::Relaxed); });
-    let shared = Arc::new(SharedGpu {adapter, device, queue, compute_pipeline, render_module,
+    let shared = Arc::new(SharedGpu {adapter, device, queue, compute_module, render_module,
+        media_pipeline: OnceLock::new(), scene_pipeline: OnceLock::new(),
         render_pipelines: Mutex::new(HashMap::new()), alive});
+    shared.cells(!SPLIT_SCENES)?;
     // Both normal presentation formats are tiny immutable objects; retaining
     // them never retains a window, camera, upload, or pending frame.
-    shared.render_pipeline(wgpu::TextureFormat::Bgra8Unorm)?;
-    shared.render_pipeline(wgpu::TextureFormat::Rgba8Unorm)?;
+    shared.render_pipeline(wgpu::TextureFormat::Bgra8Unorm, false)?;
+    shared.render_pipeline(wgpu::TextureFormat::Rgba8Unorm, false)?;
     eprintln!("[NativeOutputStartup] phase=shared-gpu-ready totalMs={}", started_at.elapsed().as_millis());
     *cache = Some(shared.clone());
     Ok(shared)
 }
 
-fn make_render_pipeline(device: &wgpu::Device, render_module: &wgpu::ShaderModule, format: wgpu::TextureFormat) -> wgpu::RenderPipeline {
+fn make_render_pipeline(device: &wgpu::Device, render_module: &wgpu::ShaderModule, format: wgpu::TextureFormat, touch: bool) -> wgpu::RenderPipeline {
     device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some("ASCILINE native GPU render pipeline"),
             layout: None,
             vertex: wgpu::VertexState {
                 module: render_module,
-                entry_point: Some("vertexMain"),
+                entry_point: Some(if touch { "touchMain" } else { "vertexMain" }),
                 buffers: &[],
                 compilation_options: Default::default(),
             },
             primitive: wgpu::PrimitiveState::default(),
-            depth_stencil: None,
+            depth_stencil: touch.then_some(wgpu::DepthStencilState {
+                format: wgpu::TextureFormat::Depth24Plus,
+                depth_write_enabled: Some(true),
+                depth_compare: Some(wgpu::CompareFunction::Less),
+                stencil: Default::default(),
+                bias: Default::default(),
+            }),
             multisample: wgpu::MultisampleState::default(),
             fragment: Some(wgpu::FragmentState {
                 module: render_module,
@@ -514,12 +583,17 @@ fn make_render_pipeline(device: &wgpu::Device, render_module: &wgpu::ShaderModul
         })
 }
 
+// Windows drivers can spend seconds compiling the procedural scenes. Publish
+// the media pipeline first. Exercise the split on every GPU test host.
+const SPLIT_SCENES: bool = cfg!(any(target_os = "windows", test));
+
 #[cfg(not(test))]
 pub(super) fn prewarm() {
     static STARTED: OnceLock<()> = OnceLock::new();
     STARTED.get_or_init(|| {
         std::thread::spawn(|| {
-            if let Err(error) = shared_gpu(None) {
+            // Compile outside the singleton lock so a flat Pop Out need not wait.
+            if let Err(error) = shared_gpu(None).and_then(|gpu| gpu.cells(true).map(|_| ())) {
                 eprintln!("[NativeOutputStartup] prewarm unavailable: {error}");
             }
         });
@@ -570,6 +644,7 @@ impl NativeGpuPresenter {
         let height = size.height.max(1);
 
         let shared = shared_gpu(Some(&surface))?;
+        let configure_at = Instant::now();
         let adapter = &shared.adapter;
         let device = shared.device.clone();
         let mut config = surface
@@ -582,7 +657,13 @@ impl NativeGpuPresenter {
         config.desired_maximum_frame_latency = 1;
         configure_surface_checked(&surface, &device, &config)?;
 
-        Self::with_target(shared, Some(surface), config)
+        let target_at = Instant::now();
+        let result = Self::with_target(shared, Some(surface), config);
+        if cfg!(target_os = "windows") {
+            eprintln!("[NativeOutputStartup] phase=target-ready configureMs={} resourcesMs={}",
+                target_at.duration_since(configure_at).as_millis(), target_at.elapsed().as_millis());
+        }
+        result
     }
 
     pub(crate) fn offscreen(width: u32, height: u32) -> Result<Self, String> {
@@ -599,8 +680,8 @@ impl NativeGpuPresenter {
     fn with_target(shared: Arc<SharedGpu>, surface: Option<wgpu::Surface<'static>>, config: wgpu::SurfaceConfiguration) -> Result<Self, String> {
         let device = shared.device.clone();
         let queue = shared.queue.clone();
-        let compute_pipeline = shared.compute_pipeline.clone();
-        let render_pipeline = shared.render_pipeline(config.format)?;
+        let render_pipeline = shared.render_pipeline(config.format, false)?;
+        let touch_pipeline = shared.render_pipeline(config.format, true)?;
         let params_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("ASCILINE native GPU params"),
             size: 112,
@@ -609,7 +690,7 @@ impl NativeGpuPresenter {
         });
         let render_params_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("ASCILINE native GPU render params"),
-            size: 64,
+            size: 128,
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
@@ -659,8 +740,11 @@ impl NativeGpuPresenter {
             device,
             queue,
             config,
-            compute_pipeline,
+            shared,
+            procedural: !SPLIT_SCENES,
             render_pipeline,
+            touch_pipeline,
+            touch_depth: None,
             spatial_buffer,
             spatial_history: spatial::History::default(),
             next_history_texture: None,
@@ -873,9 +957,35 @@ impl NativeGpuPresenter {
         let prep_started_at = Instant::now();
         let (cols, rows) = native_grid_dimensions(params, frame.width, frame.height);
         self.ensure_cell_texture(cols, rows);
+        let touch = params.spatial.option("touchEffect") > 0.0;
+        if touch != self.touch_depth.is_some() {
+            self.render_bind_group = None;
+            self.next_render_bind_group = None;
+        }
+        if !touch {
+            self.touch_depth = None;
+        } else if self.touch_depth.as_ref().is_none_or(|(texture, _)|
+            texture.width() != self.config.width || texture.height() != self.config.height) {
+            let texture = self.device.create_texture(&wgpu::TextureDescriptor {
+                label: Some("3D cell depth"),
+                size: wgpu::Extent3d { width: self.config.width, height: self.config.height, depth_or_array_layers: 1 },
+                mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2,
+                format: wgpu::TextureFormat::Depth24Plus, usage: wgpu::TextureUsages::RENDER_ATTACHMENT, view_formats: &[],
+            });
+            let view = texture.create_view(&Default::default());
+            self.touch_depth = Some((texture, view));
+        }
         self.ensure_feature_resources(params);
         self.ensure_glyph_resources(params);
 
+        let procedural = !SPLIT_SCENES || params.spatial.option("visualMode") > 0.0;
+        let cells = self.shared.cells(procedural)?;
+        if self.procedural != procedural {
+            // Auto layouts belong to one pipeline, including the history pair.
+            self.compute_bind_group = None;
+            self.next_compute_bind_group = None;
+            self.procedural = procedural;
+        }
         let source_view = self
             .source_view
             .as_ref()
@@ -888,7 +998,7 @@ impl NativeGpuPresenter {
             let bind = |read: &wgpu::TextureView, write: &wgpu::TextureView, read_coverage: &wgpu::TextureView, write_coverage: &wgpu::TextureView| self.device.create_bind_group(
                 &wgpu::BindGroupDescriptor {
                     label: Some("ASCILINE native GPU compute bind group"),
-                    layout: &self.compute_pipeline.get_bind_group_layout(0),
+                    layout: &cells.get_bind_group_layout(0),
                     entries: &[
                         wgpu::BindGroupEntry {
                             binding: 0,
@@ -921,11 +1031,12 @@ impl NativeGpuPresenter {
             self.compute_bind_group = Some(bind(self.history_view.as_ref().unwrap(), self.next_history_view.as_ref().unwrap(), self.coverage_view.as_ref().unwrap(), self.next_coverage_view.as_ref().unwrap()));
             self.next_compute_bind_group = Some(bind(self.next_history_view.as_ref().unwrap(), self.history_view.as_ref().unwrap(), self.next_coverage_view.as_ref().unwrap(), self.coverage_view.as_ref().unwrap()));
         }
+        let pipeline = if touch { &self.touch_pipeline } else { &self.render_pipeline };
         if self.render_bind_group.is_none() {
             let bind = |coverage: &wgpu::TextureView| self.device.create_bind_group(
                 &wgpu::BindGroupDescriptor {
                     label: Some("ASCILINE native GPU render bind group"),
-                    layout: &self.render_pipeline.get_bind_group_layout(0),
+                    layout: &pipeline.get_bind_group_layout(0),
                     entries: &[
                         wgpu::BindGroupEntry {
                             binding: 0,
@@ -988,7 +1099,7 @@ impl NativeGpuPresenter {
                 label: Some("ASCILINE native GPU cell pass"),
                 timestamp_writes: None,
             });
-            pass.set_pipeline(&self.compute_pipeline);
+            pass.set_pipeline(cells);
             pass.set_bind_group(0, self.compute_bind_group.as_ref().unwrap(), &[]);
             pass.dispatch_workgroups(cols.div_ceil(8), rows.div_ceil(8), 1);
         }
@@ -1009,14 +1120,18 @@ impl NativeGpuPresenter {
                     },
                     depth_slice: None,
                 })],
-                depth_stencil_attachment: None,
+                depth_stencil_attachment: self.touch_depth.as_ref().map(|(_, view)| wgpu::RenderPassDepthStencilAttachment {
+                    view, depth_ops: Some(wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(1.0), store: wgpu::StoreOp::Discard,
+                    }), stencil_ops: None,
+                }),
                 timestamp_writes: None,
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
-            pass.set_pipeline(&self.render_pipeline);
+            pass.set_pipeline(pipeline);
             pass.set_bind_group(0, self.render_bind_group.as_ref().unwrap(), &[]);
-            pass.draw(0..3, 0..1);
+            if touch { pass.draw(0..30, 0..cols * rows); } else { pass.draw(0..3, 0..1); }
         }
         let encode_ns = duration_ns_u64(encode_started_at.elapsed());
         let submit_started_at = Instant::now();
@@ -1491,8 +1606,8 @@ fn render_params_bytes(
     surface_height: u32,
     glyph_ramp_len: u32,
     opacity: f32,
-) -> [u8; 64] {
-    let mut bytes = [0u8; 64];
+) -> [u8; 128] {
+    let mut bytes = [0u8; 128];
     put_u32(&mut bytes, 0, cols);
     put_u32(&mut bytes, 4, rows);
     put_u32(&mut bytes, 8, params.cell_width.max(1));
@@ -1508,6 +1623,9 @@ fn render_params_bytes(
     put_u32(&mut bytes, 48, pack_rgb(params.background_color));
     put_f32(&mut bytes, 52, opacity.clamp(0.0, 1.0));
     put_u32(&mut bytes, 56, u32::from(cfg!(target_os = "windows")));
+    for (index, value) in params.spatial.touch_uniforms(palette::now_ms()).into_iter().enumerate() {
+        put_f32(&mut bytes, 64 + index * 4, value);
+    }
     bytes
 }
 
@@ -1532,6 +1650,7 @@ mod tests {
         for source in [
             include_str!("../../../renderers/shared/spatial-shader.wgsl.js"),
             include_str!("../../../renderers/shared/cell-color.wgsl.js"),
+            include_str!("../../../renderers/shared/touch-geometry.wgsl.js"),
         ] {
             let unix = source.replace("\r\n", "\n");
             let windows = unix.replace('\n', "\r\n");
@@ -1544,7 +1663,7 @@ mod tests {
 
     #[test]
     fn native_shaders_validate_with_coverage_mip_sampling() {
-        for source in [cell_shader(), RENDER_PASS_WGSL.to_string()] {
+        for source in [cell_shader(), render_shader()] {
             let module = wgpu::naga::front::wgsl::parse_str(&source)
                 .expect("native WGSL must parse on every build host");
             wgpu::naga::valid::Validator::new(
@@ -1601,6 +1720,7 @@ mod tests {
     fn cell_params_match_webgpu_uniform_layout() {
         let params = NativeRenderParams {
             loop_media: true,
+            pause_media: false,
             cols: 80,
             rows: 0,
             auto_rows: true,
@@ -1703,8 +1823,20 @@ mod tests {
             u32::from_le_bytes(render_bytes[36..40].try_into().unwrap()),
             16
         );
-        assert_eq!(render_bytes.len(), 64);
+        assert_eq!(render_bytes.len(), 128);
+        let mut custom = params.clone();
+        custom.spatial = spatial::Params::from_input(&serde_json::from_value(serde_json::json!({
+            "touchEffect":"ripple", "touchPower":3, "touchDepth":0.25, "touchStyle":"tiles",
+            "sceneClockMs":4200, "sceneView":[0.5,0.125,0.25,-0.1,50], "sceneTouch":{"x":0.125,"y":1.2,"start":1000,"frozen":1500}
+        })).unwrap());
+        let bytes = render_params_bytes(&custom, 80, 45, 1920, 1080, glyph_ramp_len, 1.0);
+        let values: Vec<_> = bytes[64..].chunks_exact(4).map(|b| f32::from_le_bytes(b.try_into().unwrap())).collect();
+        assert_eq!(values, [4., 2., 0.25, 1., 0.125, 1., 0.5, 0., 0.5, 0.125, 0.25, -0.1, 4., 0., 0., 0.]);
     }
+}
+
+fn render_shader() -> String {
+    RENDER_PASS_WGSL.replace("__TOUCH__", shared_wgsl_module(include_str!("../../../renderers/shared/touch-geometry.wgsl.js")))
 }
 
 fn cell_shader() -> String {

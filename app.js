@@ -1,5 +1,8 @@
+import { canvasTouchGrid, projectCanvasCells } from './renderers/shared/touch-canvas.js';
+import { bindTouch, freezeTouch, touchEnabled } from './renderers/shared/touch.js';
 import { applyCanvasCoverage } from './renderers/shared/coverage.js';
 import { VideoIoController, LiveVideoSource, isTransportSource } from './renderers/desktop/video-io.js';
+import { bindYouTube, QueueAudio } from './renderers/desktop/youtube.js';
 import { protectWtfVisibility } from './renderers/shared/wtf-visual-safety.js';
 import { inspectWtfTarget, sampleWtfSource } from './renderers/shared/wtf-visual-probe.js';
 import { renderSpatialCells } from './renderers/shared/spatial-canvas.js';
@@ -27,6 +30,7 @@ import {
     shaderHash
 } from './renderers/shared/render-math.js?v=20260804-ascii-today';
 import { safeCanvasImageData } from './renderers/shared/canvas-readback.js?v=20260830-crash-readback';
+import { glyphForCellByte, glyphRows, readGpuText } from './renderers/shared/cell-readback.js';
 import { validateBuiltInPresetBackendContract } from './renderers/shared/preset-backend-contract.js';
 import {
     ASCII_TODAY_CHARACTER_SETS,
@@ -193,11 +197,18 @@ const els = {
     reloadSource: $('reload-source'),
     popoutWindow: $('popout-window'),
     takeScreenshot: $('take-screenshot'),
+    copyAscii: $('copy-ascii'),
+    copyDialog: $('copy-ascii-dialog'),
+    copyText: $('copy-ascii-text'),
     screenshotStatus: $('screenshot-status'),
     outputDisplay: $('output-display'),
     wtfButton: $('wtf-randomize'),
     sourceList: $('source-list'),
     addCustomFile: $('add-custom-file'),
+    videoControls: $('video-controls'),
+    videoPlayback: $('video-playback'),
+    videoMute: $('video-mute'),
+    videoVolume: $('video-volume'),
     localMediaFile: $('local-media-file'),
     cameraControlsSlot: $('camera-controls-slot'),
     audioReactiveSource: $('audio-reactive-source'),
@@ -1753,10 +1764,12 @@ const STATIC_CANVAS_BACKENDS = new Set(['canvas2d', 'pixel-canvas']);
 
 const CONTROL_APPLIES = {
     ...Object.fromEntries(SPATIAL_KEYS.map(key => [key, ({ params }) => params.sourceMode === 'static' && (
+        key.startsWith('touch') ? key === 'touchEffect' || (touchEnabled(params) &&
+            (key !== 'touchPower' || params.touchEffect !== 'view')) :
         SPATIAL_CONTRACT[key].group === 'Fractal Accents' ? true :
         SPATIAL_CONTRACT[key].modes ? SPATIAL_CONTRACT[key].modes.includes(params.visualMode) :
         key === 'visualMode' || key.startsWith('feedback') || key === 'sceneFreeze' ||
-        (key === 'sceneSpeed' && accentsEnabled(params)) || params.visualMode !== 'flat'
+        (key === 'sceneSpeed' && (accentsEnabled(params) || (touchEnabled(params) && params.touchOrbit))) || params.visualMode !== 'flat'
     )])),
     transitionSeconds: () => true,
     volume: ({ params }) => params.sourceMode === 'stream' || isLikelyVideo(params),
@@ -2069,6 +2082,8 @@ function normalColumnLimit(params) {
 function normalizeParams(params, options = {}) {
     const { preserveBlob = false } = options;
     const out = { ...DEFAULT_PARAMS, ...params, ...spatialParams(params) };
+    delete out.sceneTouch;
+    delete out.sceneView;
     delete out.sceneTransport;
     delete out.sceneClockMs;
     delete out.sceneResetId;
@@ -2565,6 +2580,8 @@ function customSourceMetaFromTauriFile(file) {
 function persistedParams(params) {
     params = { ...params };
     delete params.sceneTransport;
+    delete params.sceneTouch;
+    delete params.sceneView;
     delete params.sceneClockMs;
     delete params.sceneResetId;
     delete params.paletteCycleTransport;
@@ -2694,7 +2711,7 @@ function captureVideoPlaybackState(source, params, nextParams = params) {
     if (params.sourceMode !== 'static' || nextParams.sourceMode !== 'static') return null;
     if (params.mediaType === 'camera' || nextParams.mediaType === 'camera') return null;
     if (params.mediaUrl !== nextParams.mediaUrl || params.mediaType !== nextParams.mediaType) return null;
-    const video = videoElementFromSource(source);
+    const video = source?.isTauriRawVideo ? source : videoElementFromSource(source);
     if (!video) return null;
     return {
         mediaUrl: params.mediaUrl,
@@ -2739,7 +2756,7 @@ async function playVideoWithMutedFallback(video, params, allowMutedFallback = tr
 
     const playback = await tryPlayVideo(video);
     if (playback.started) return { started: true, mutedFallback: false, timedOut: playback.timedOut };
-    if (playback.timedOut || !allowMutedFallback || video.muted) {
+    if (playback.timedOut || !allowMutedFallback || video.muted || playback.error?.name === 'AbortError') {
         return { started: false, mutedFallback: false, timedOut: playback.timedOut, error: playback.error };
     }
 
@@ -3848,55 +3865,69 @@ class TauriRawVideoSource {
         this.isTauriRawVideo = true;
         this.sessionId = null;
         this.probe = null;
-        this.fps = Math.max(1, Math.min(60, Number(params.fps) || 30));
+        this.fps = 30;
         this.loop = params.loop !== false;
         this.paused = false;
         this.ended = false;
+        this.destroyed = false;
         this.frameQueue = [];
         this.reading = false;
         this.raf = 0;
-        this.lastDrawAt = 0;
+        this.currentTime = 0;
+        this.clockStart = 0;
         this.imageData = null;
         this.rgba = null;
     }
 
     async start() {
         this.probe = await probeTauriMediaFile(this.file);
+        if (this.destroyed) return this;
+        // A visual Target FPS change must never retime an existing FFmpeg stream.
+        this.fps = Math.max(1, Math.min(60, Number(this.probe?.fps) || 30));
         const size = tauriRawVideoDecodeSize(this.probe);
         this.width = size.width;
         this.height = size.height;
         this.canvas.width = this.width;
         this.canvas.height = this.height;
         this.element = this.canvas;
-        await this._startSession(0);
-        await this._readFrames(1);
-        const firstFrame = this.frameQueue.shift();
-        if (!firstFrame) throw new Error('FFmpeg did not produce an initial video frame');
-        this._drawFrame(firstFrame);
+        try {
+            if (this.options.queueAudio && window.AudioContext) {
+                this.audio = new QueueAudio(this.file.id, decodeBase64Bytes);
+                this.audio.update(this.params);
+            }
+            await this._startSession();
+        } catch (error) {
+            this.destroy();
+            throw error;
+        }
+        if (this.destroyed) return this;
         this.ready = true;
-        this.play();
+        this._schedule();
         return this;
     }
 
     updateParams(params) {
         this.params = { ...params };
         this.loop = params.loop !== false;
-        const fps = Number(params.fps);
-        if (Number.isFinite(fps) && fps > 0) this.fps = Math.min(60, Math.max(1, fps));
+        this.audio?.update(params);
     }
 
     play() {
+        if (this.destroyed || this.ended) return Promise.resolve();
+        if (this.paused) this.clockStart = performance.now() - this.currentTime * 1000;
         this.paused = false;
-        this.ended = false;
         this._schedule();
         return Promise.resolve();
     }
 
     pause() {
+        this.audio?.stop();
         this.paused = true;
     }
 
     destroy() {
+        this.audio?.destroy();
+        this.destroyed = true;
         this.paused = true;
         this.ended = true;
         if (this.raf) cancelAnimationFrame(this.raf);
@@ -3907,11 +3938,8 @@ class TauriRawVideoSource {
         if (sessionId) stopTauriRawVideoSession(sessionId).catch(() => {});
     }
 
-    async _startSession(startSeconds = 0) {
-        if (this.sessionId) {
-            await stopTauriRawVideoSession(this.sessionId).catch(() => false);
-            this.sessionId = null;
-        }
+    async _startSession() {
+        this.audio?.stop();
         const durationSeconds = Number(this.probe?.durationSeconds) || 0;
         const maxFrames = durationSeconds > 0
             ? Math.min(1000000, Math.max(1, Math.ceil(durationSeconds * this.fps) + 2))
@@ -3921,32 +3949,47 @@ class TauriRawVideoSource {
             height: this.height,
             maxFrames,
             fps: this.fps,
-            startSeconds
+            startSeconds: 0
         });
         if (!init?.sessionId) throw new Error('FFmpeg raw video session did not start');
+        if (this.destroyed) {
+            await stopTauriRawVideoSession(init.sessionId).catch(() => {});
+            return;
+        }
         this.sessionId = init.sessionId;
         this.fps = Math.max(1, Math.min(60, Number(init.fps) || this.fps || 30));
+        await this._readFrames(1);
+        if (this.destroyed) return;
+        const first = this.frameQueue.shift();
+        if (!first) throw new Error('FFmpeg did not produce an initial video frame');
+        this._drawFrame(first);
+        this.clockStart = performance.now();
+        this._prefetch();
     }
 
     async _readFrames(maxFrames = TAURI_RAW_VIDEO_BATCH_SIZE) {
         if (this.reading || !this.sessionId || this.ended) return;
         this.reading = true;
         try {
-            const batch = await readTauriRawVideoFrames(this.sessionId, maxFrames);
+            const sessionId = this.sessionId;
+            const batch = await readTauriRawVideoFrames(sessionId, maxFrames);
+            if (sessionId !== this.sessionId) return;
             const frames = Array.isArray(batch?.frames) ? batch.frames : [];
             this.frameQueue.push(...frames);
-            if (batch?.ended) {
-                this.sessionId = null;
-                if (this.loop && !this.paused) {
-                    await this._startSession(0);
-                } else {
-                    this.ended = true;
-                    this.paused = true;
-                }
-            }
+            // Rust closes the reader at EOF. Its last batch may still contain frames.
+            if (batch?.ended) this.sessionId = null;
         } finally {
             this.reading = false;
         }
+    }
+
+    _prefetch() {
+        if (!this.sessionId || this.reading || this.frameQueue.length >= TAURI_RAW_VIDEO_BATCH_SIZE) return;
+        this._readFrames().catch((error) => {
+            if (this.destroyed) return;
+            console.warn('[TauriRawVideoSource] Frame read failed:', error);
+            this.pause();
+        });
     }
 
     _schedule() {
@@ -3962,25 +4005,29 @@ class TauriRawVideoSource {
 
     async _tick(now) {
         if (this.paused || this.ended) return;
-        if (this.frameQueue.length < TAURI_RAW_VIDEO_BATCH_SIZE) {
-            this._readFrames(TAURI_RAW_VIDEO_BATCH_SIZE).catch((error) => {
-                console.warn('[TauriRawVideoSource] Frame read failed:', error);
+        this.audio?.tick(this.clockStart);
+        const elapsed = (now - this.clockStart) / 1000 + 0.00001;
+        // Keep the newest due image on a late tick without accumulating clock drift.
+        let due;
+        while (this.frameQueue.length && this.frameQueue[0].timeSeconds <= elapsed) {
+            due = this.frameQueue.shift();
+        }
+        if (due) {
+            this._drawFrame(due);
+        } else if (!this.sessionId && !this.frameQueue.length && elapsed >= this.currentTime + 1 / this.fps) {
+            if (!this.loop) {
+                this.ended = true;
                 this.pause();
-            });
-        }
-
-        const interval = 1000 / Math.max(1, this.fps);
-        if (!this.lastDrawAt || now - this.lastDrawAt >= interval) {
-            const frame = this.frameQueue.shift();
-            if (frame) {
-                this._drawFrame(frame);
-                this.lastDrawAt = now;
+                return;
             }
+            await this._startSession();
         }
+        this._prefetch();
         this._schedule();
     }
 
     _drawFrame(frame) {
+        this.currentTime = frame.timeSeconds;
         const rgb = decodeBase64Bytes(frame.rgbBase64);
         const alpha = frame.alphaBase64 ? decodeBase64Bytes(frame.alphaBase64) : null;
         const pixelCount = this.width * this.height;
@@ -4323,13 +4370,27 @@ class CanvasStaticRenderer {
         this.offscreen.height = this.sampleHeight;
     }
 
+    // Collect only the next scheduled paint. Avoid advancing feedback/jitter or
+    // sampling a live source a second time just to reconstruct its text.
+    readGlyphText() {
+        return new Promise(resolve => {
+            const timer = this.window.setTimeout(() => this.finishTextCopy?.(), 2000);
+            this.finishTextCopy = text => {
+                this.window.clearTimeout(timer);
+                this.finishTextCopy = null;
+                resolve(text);
+            };
+        });
+    }
+
     _loop(ts, fromTimer = false) {
         if (!this.running) return;
         if (!fromTimer) this.lastRafAt = this.window.performance?.now?.() ?? performance.now();
         const interval = 1000 / Math.max(1, this.params.fps);
         if (ts - this.lastFrame >= interval) {
             const beforeFrame = this.frameCount;
-            this.renderFrame();
+            const text = this.renderFrame(Boolean(this.finishTextCopy) && nativeOutputGlyphMode(this.params));
+            this.finishTextCopy?.(text);
             if (this.frameCount !== beforeFrame) this._recordFrame(ts);
             this.lastFrame = ts;
         }
@@ -4350,7 +4411,7 @@ class CanvasStaticRenderer {
         }
     }
 
-    renderFrame() {
+    renderFrame(copyText = false) {
         if (this.readbackBlocked) return;
         const sourceEl = this.source.canvas || this.source.element;
         if (!sourceEl) return;
@@ -4400,6 +4461,7 @@ class CanvasStaticRenderer {
         ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
         ctx.textBaseline = 'top';
         ctx.font = `bold ${Math.max(1, this.params.cellHeight)}px ${this.params.fontFamily}, monospace`;
+        this.touchGrid = canvasTouchGrid(this);
         if (effectsEnabled(this.params)) {
             const cells = renderSpatialCells(this.params, data, sampleWidth, sampleHeight, cols, this.rows,
                 (rgb, x, y) => (accentsEnabled(this.params) && this.params.visualMode === 'flat' ? processColor : processGpuCellColor)(...rgb, this.params, x, y, this.paletteLut, this.paletteDisplay),
@@ -4407,19 +4469,24 @@ class CanvasStaticRenderer {
             const ramp = [...this.glyphRamp];
             for (let y = 0; y < this.rows; y++) for (let x = 0; x < cols; x++) {
                 const i = (y * cols + x) * 4;
+                if (this.touchGrid) this.touchGrid.lum[y * cols + x] = (0.2126 * cells[i] + 0.7152 * cells[i+1] + 0.0722 * cells[i+2]) / 255;
                 ctx.fillStyle = this.params.glyphColorMode === 'fixed' && this.params.glyphMode
                     ? this.params.glyphColor : this._colorCss(cells[i], cells[i + 1], cells[i + 2]);
                 if (usesPixelCanvas(this.params) || this.params.solidMode || !this.params.glyphMode) {
                     ctx.fillRect(x * this.params.cellWidth, y * this.params.cellHeight, this.params.cellWidth, this.params.cellHeight);
                 } else {
-                    ctx.fillText(ramp[Math.min(ramp.length - 1, Math.floor(cells[i + 3] / 255 * ramp.length))], x * this.params.cellWidth, y * this.params.cellHeight);
+                    ctx.fillText(glyphForCellByte(cells[i + 3], ramp), x * this.params.cellWidth, y * this.params.cellHeight);
                 }
             }
             applyCanvasCoverage(ctx, this.spatialState.coverage, cols, this.rows, this.coverageState ||= {});
+            if (this.touchGrid) projectCanvasCells(this, this.spatialState.coverage);
             this.frameCount++;
+            if (copyText) return glyphRows(cols, this.rows, i => this.spatialState.coverage[i] > 0
+                ? glyphForCellByte(cells[i * 4 + 3], ramp) : ' ');
             return;
         }
         this.spatialState = null;
+        const glyphs = copyText ? [] : null;
         if (this.coverage?.length !== cols * this.rows) this.coverage = new Float32Array(cols * this.rows);
         for (let y = 0; y < this.rows; y++) {
             for (let x = 0; x < cols; x++) {
@@ -4434,6 +4501,7 @@ class CanvasStaticRenderer {
                 const [r, g, b, baseLuma] = processColor(
                     data[i], data[i + 1], data[i + 2], this.params, x, y, this.paletteLut, this.paletteDisplay
                 );
+                if (this.touchGrid) this.touchGrid.lum[y * cols + x] = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
                 ctx.fillStyle = this.params.glyphColorMode === 'fixed' && this.params.glyphMode
                     ? this.params.glyphColor
                     : this._colorCss(r, g, b);
@@ -4441,12 +4509,16 @@ class CanvasStaticRenderer {
                     ctx.fillRect(x * this.params.cellWidth, y * this.params.cellHeight, this.params.cellWidth, this.params.cellHeight);
                 } else {
                     const luma = baseLuma ?? (0.2126 * r + 0.7152 * g + 0.0722 * b);
-                    ctx.fillText(glyphForLuma(luma, this.params, this.glyphRamp), x * this.params.cellWidth, y * this.params.cellHeight);
+                    const glyph = glyphForLuma(luma, this.params, this.glyphRamp);
+                    if (glyphs) glyphs.push(data[i + 3] ? glyph : ' ');
+                    ctx.fillText(glyph, x * this.params.cellWidth, y * this.params.cellHeight);
                 }
             }
         }
         applyCanvasCoverage(ctx, this.coverage, cols, this.rows, this.coverageState ||= {});
+        if (this.touchGrid) projectCanvasCells(this, this.coverage);
         this.frameCount++;
+        if (glyphs) return glyphRows(cols, this.rows, i => glyphs[i]);
     }
 
     getStats() {
@@ -4465,6 +4537,7 @@ class CanvasStaticRenderer {
 
     destroy() {
         this.running = false;
+        this.finishTextCopy?.();
         if (this.raf) this.window.cancelAnimationFrame(this.raf);
         if (this.frameTimer) this.window.clearInterval(this.frameTimer);
         if (this.ownsSource) this.source?.destroy?.();
@@ -4677,7 +4750,7 @@ class StaticRuntime {
         await renderer.start(params, {
             source: this.source,
             ownsSource: false,
-            preservePlayback: options.preservePlayback,
+            preservePlayback: options.preservePlayback || this.app.videoPaused,
             mediaState: options.mediaState || null
         });
         return { renderer, stats: renderer.getStats(), usingCanvasFallback: true };
@@ -4713,9 +4786,10 @@ class StaticRuntime {
                     skipWebGPU: options.skipWebGPU,
                     onRuntimeFailure: renderer => this._recoverPreview(renderer)
                 });
-                if (options.current && !options.current()) throw new Error('Preview recovery superseded');
+                if (options.current && !options.current()) throw new Error('Preview superseded');
                 if (this.source?.isVideo && options.mediaState) {
                     await restoreVideoPlaybackState(this.source, params, options.mediaState);
+                    if (options.current && !options.current()) throw new Error('Preview superseded');
                 }
                 preferredRenderer.start();
                 this._applyRendererParams(preferredRenderer, params);
@@ -4776,16 +4850,41 @@ class StaticRuntime {
         if (!explicitCanvasRendererDecision(params)) {
             void detectCapabilities().catch(error => console.info('[Renderer] Early capability probe failed:', error));
         }
-        this.source = await this.app.loadStaticSource(params, options);
+        const generation = this.generation;
+        const source = await this.app.loadStaticSource(params, options);
+        if (generation !== this.generation) {
+            source?.destroy?.();
+            layer.remove();
+            return;
+        }
+        this.source = source;
         this.mediaUrl = params.mediaUrl;
         this.mediaType = params.mediaType;
-        const next = await this._createRendererForParams(params, layer, {
+        return this._installRenderer(params, layer, {
             mediaState: options.mediaState,
             rendererContext: options.rendererContext || {
                 phase: 'start',
                 presetId: this.app.activePresetId
             }
         });
+    }
+
+    async _installRenderer(params, layer, options) {
+        const generation = this.generation;
+        const current = () => this.generation === generation;
+        let next;
+        try {
+            next = await this._createRendererForParams(params, layer, { ...options, current });
+        } catch (error) {
+            layer.remove();
+            if (!current()) return;
+            throw error;
+        }
+        if (!current()) {
+            next.renderer.destroy();
+            layer.remove();
+            return;
+        }
         this._activateRenderer(next);
         this.updateParams(params);
         return next.stats;
@@ -4813,10 +4912,7 @@ class StaticRuntime {
         oldLayer?.remove?.();
 
         const layer = this._makeRendererLayer('renderer-buffer-current');
-        const next = await this._createRendererForParams(params, layer, { rendererContext });
-        this._activateRenderer(next);
-        this.updateParams(params);
-        return next.stats;
+        return this._installRenderer(params, layer, { rendererContext });
     }
 
     async prepareCrossfadeRenderer(params, rendererContext = {}) {
@@ -4938,6 +5034,9 @@ class StreamRuntime {
         this.app = app;
         this.ws = null;
         this.codecDecoder = null;
+        this.epoch = 0;
+        this.pendingPackets = [];
+        this.inputEnded = false;
         this.frameBuffer = [];
         this.state = 'idle';
         this.ready = false;
@@ -4964,7 +5063,6 @@ class StreamRuntime {
         this.nativeReadInFlight = false;
         this.nativePumpTimer = 0;
         this.nativeReinitTimer = 0;
-        this.nativeRestarting = false;
         this.nativeBatchSize = 4;
         this.pendingQueueIndex = null;
         this.ctx = els.canvas.getContext('2d', { alpha: false });
@@ -4991,12 +5089,15 @@ class StreamRuntime {
 
         const nativeFile = this._nativeStreamFileForParams(params);
         if (nativeFile) {
+            const epoch = this.epoch;
             try {
-                await this._startNative(nativeFile, params, fallbackToStatic);
+                await this._startNative(nativeFile, params);
                 return;
             } catch (error) {
+                if (this.epoch !== epoch) return;
                 console.warn('[StreamRuntime] Native stream failed, falling back to WebSocket:', error);
                 this._resetNativeSession();
+                this.transport = 'websocket';
                 this.app.setConnection('Native stream unavailable');
                 if (fallbackToStatic()) return;
             }
@@ -5024,12 +5125,14 @@ class StreamRuntime {
             this.sendControl(params, 'all');
         };
         this.ws.onmessage = (event) => this._handleMessage(event, params);
-        this.ws.onclose = () => {
-            if (this.state !== 'idle') {
-                if (fallbackToStatic()) return;
-                this.app.setConnection('Stream ended');
-                this.stop(false);
+        this.ws.onclose = (event) => {
+            if (this.state === 'playing' && event.code === 1000) {
+                this.inputEnded = true;
+                return;
             }
+            if (fallbackToStatic()) return;
+            this.app.setConnection('Stream disconnected');
+            this.stop(false);
         };
         this.ws.onerror = () => {
             this.app.setConnection('Connection error');
@@ -5037,12 +5140,13 @@ class StreamRuntime {
         };
     }
 
-    async _startNative(file, params, fallbackToStatic) {
+    async _startNative(file, params) {
+        const epoch = this.epoch;
         this.transport = 'native';
         this.nativeSourceFile = file;
         this.app.setConnection('Opening native stream');
         const probe = await probeTauriMediaFile(file);
-        if (this.state === 'idle') return;
+        if (this.epoch !== epoch) return;
 
         const sourceWidth = probe?.width || 16;
         const sourceHeight = probe?.height || 9;
@@ -5062,7 +5166,7 @@ class StreamRuntime {
             codecTolerance: params.codecTolerance,
             verifyDecode: false
         });
-        if (this.state === 'idle') {
+        if (this.epoch !== epoch) {
             if (init?.sessionId) stopTauriMediaSession(init.sessionId).catch(() => {});
             return;
         }
@@ -5102,6 +5206,7 @@ class StreamRuntime {
                 this._startAudioGate(this.pendingQueueIndex, params);
                 return;
             }
+            if (this.state !== 'playing' || this.inputEnded) return;
             const newlineIdx = event.data.indexOf('\n');
             const frameIndex = parseInt(event.data.substring(0, newlineIdx), 10);
             const frameTime = frameIndex / this.targetFps;
@@ -5111,14 +5216,29 @@ class StreamRuntime {
             return;
         }
 
-        this._pushBinaryFrame(event.data).catch((error) => {
+        if (this.state !== 'playing' || this.inputEnded) return;
+        const epoch = this.epoch;
+        this._pushBinaryFrame(event.data).catch(error => {
+            if (epoch !== this.epoch) return;
             console.warn('[StreamRuntime] decode failed', error);
+            this.app.setConnection('Stream decode failed');
+            this.stop(false);
         });
     }
 
-    _handleInit(init, params) {
+    _resetTimeline() {
+        this.epoch++;
+        this.cancelAudioGate?.();
+        this.pendingPackets.length = 0;
+        this.inputEnded = false;
+        this.presented = false;
         this.frameBuffer.length = 0;
         this.codecDecoder = null;
+        this.ready = false;
+    }
+
+    _handleInit(init, params) {
+        this._resetTimeline();
         this.dotImageData = null;
         this.selectionBuffer = null;
         els.player.textContent = '';
@@ -5128,22 +5248,30 @@ class StreamRuntime {
         this.pixelMode = Boolean(init.pixel);
         this.pendingQueueIndex = init.queueIndex ?? null;
         this._buildCanvas(Math.max(1, Math.round(init.cols)), Math.max(1, Math.round(init.rows)), this.pixelMode);
-        if (this.app.params.codec === 'adaptive' && window.AscilineCodec && this.renderMode > 1) {
+        if (this.app.params.codec === 'adaptive' && window.AscilineCodec && (this.renderMode > 1 || this.pixelMode)) {
             this.codecDecoder = window.AscilineCodec.makeDecoder(this.pixelMode ? 3 : 4);
-        } else {
-            this.codecDecoder = null;
         }
-        this.ready = false;
         this.state = 'playing';
     }
 
     async _pushBinaryFrame(message) {
         const bytes = message instanceof Uint8Array ? message : new Uint8Array(message);
         if (this.codecDecoder) {
-            const { frameIndex, frame } = await this.codecDecoder.decode(bytes);
-            if (this.state !== 'playing') return;
-            this.frameBuffer.push({ data: frame, time: frameIndex / this.targetFps });
-            this._trimBuffer();
+            // Each delta depends on the previous reconstruction. Fail a saturated
+            // session instead of skipping compressed packets or growing a backlog.
+            if (this.pendingPackets.length >= Math.max(4, this._bufferLimit())) {
+                throw new Error('Stream decode queue full');
+            }
+            this.pendingPackets.push(bytes);
+            if (this.pendingPackets.length > 1) return;
+            const epoch = this.epoch;
+            while (this.pendingPackets.length) {
+                const { frameIndex, frame } = await this.codecDecoder.decode(this.pendingPackets[0]);
+                if (epoch !== this.epoch) return;
+                this.pendingPackets.shift();
+                this.frameBuffer.push({ data: frame, time: frameIndex / this.targetFps });
+                this._trimBuffer();
+            }
             return;
         }
 
@@ -5164,9 +5292,11 @@ class StreamRuntime {
 
     _scheduleNativePump(delay = 0) {
         if (this.transport !== 'native' || !this.nativeSessionId || this.nativePumpTimer) return;
+        const epoch = this.epoch;
         this.nativePumpTimer = setTimeout(() => {
             this.nativePumpTimer = 0;
             this._pumpNativeFrames().catch((error) => {
+                if (epoch !== this.epoch) return;
                 console.warn('[StreamRuntime] Native frame pump failed:', error);
                 if (this.state !== 'idle') {
                     this.app.setConnection(error?.message || 'Native stream failed');
@@ -5178,7 +5308,8 @@ class StreamRuntime {
 
     async _pumpNativeFrames() {
         if (this.transport !== 'native' || !this.nativeSessionId || this.state !== 'playing' || this.nativeReadInFlight) return;
-        const max = Math.max(1, this.app.params.bufferSize * this.app.params.maxBufferMultiplier);
+        const epoch = this.epoch;
+        const max = this._bufferLimit();
         if (this.frameBuffer.length >= max) {
             this._scheduleNativePump(8);
             return;
@@ -5190,54 +5321,25 @@ class StreamRuntime {
             const headroom = Math.max(1, max - this.frameBuffer.length);
             const batchSize = clamp(Math.min(headroom, this.nativeBatchSize), 1, this.nativeBatchSize);
             const batch = await readTauriMediaSessionFrames(sessionId, Math.round(batchSize));
-            if (this.transport !== 'native' || this.nativeSessionId !== sessionId || this.state !== 'playing') return;
+            if (epoch !== this.epoch) return;
             const frames = Array.isArray(batch?.frames) ? batch.frames : [];
-            if (batch?.ended && frames.length === 0) {
-                this.nativeSessionId = null;
-                if (this.app.params.loop && this.nativeSourceFile && !this.nativeRestarting) {
-                    await this._restartNativeLoop();
-                } else {
-                    this.app.setConnection('Native stream ended');
-                    this.stop(false);
-                }
-                return;
-            }
 
             for (const frame of frames) {
                 await this._pushBinaryFrame(new Uint8Array(frame.message));
-                if (this.transport !== 'native' || this.nativeSessionId !== sessionId || this.state !== 'playing') return;
+                if (epoch !== this.epoch) return;
             }
 
             if (batch?.ended) {
                 this.nativeSessionId = null;
-                if (this.app.params.loop && this.nativeSourceFile && !this.nativeRestarting) {
-                    await this._restartNativeLoop();
-                } else {
-                    this.app.setConnection('Native stream ended');
-                    this.stop(false);
-                }
+                this.inputEnded = true;
                 return;
             }
         } finally {
-            this.nativeReadInFlight = false;
+            if (epoch === this.epoch) this.nativeReadInFlight = false;
         }
 
         if (this.transport === 'native' && this.nativeSessionId && this.state === 'playing') {
             this._scheduleNativePump(this.frameBuffer.length < max ? 0 : 8);
-        }
-    }
-
-    async _restartNativeLoop() {
-        const file = this.nativeSourceFile;
-        if (!file || this.state === 'idle') return;
-        this.nativeRestarting = true;
-        try {
-            this.frameBuffer.length = 0;
-            this.frameCount = 0;
-            this.currentFps = 0;
-            await this._startNative(file, this.app.params);
-        } finally {
-            this.nativeRestarting = false;
         }
     }
 
@@ -5254,17 +5356,22 @@ class StreamRuntime {
         this.nativeSessionId = null;
         this.nativeSourceFile = null;
         this.nativeReadInFlight = false;
-        this.nativeRestarting = false;
         if (sessionId) stopTauriMediaSession(sessionId).catch(() => {});
     }
 
+    _bufferLimit() {
+        const { bufferSize, maxBufferMultiplier } = this.app.params;
+        return Math.max(1, Math.min(240, Math.floor(bufferSize * maxBufferMultiplier) || 1));
+    }
+
     _trimBuffer() {
-        const max = Math.max(1, this.app.params.bufferSize * this.app.params.maxBufferMultiplier);
+        const max = this._bufferLimit();
         while (this.frameBuffer.length > max) this.frameBuffer.shift();
     }
 
     _startAudioGate(queueIndex, params) {
         const begin = () => {
+            this.cancelAudioGate?.();
             if (this.ready) return;
             this.ready = true;
             this.streamStartTime = performance.now();
@@ -5287,7 +5394,12 @@ class StreamRuntime {
             begin();
         } else {
             els.audio.addEventListener('playing', begin, { once: true });
-            setTimeout(begin, 500);
+            const timer = setTimeout(begin, 500);
+            this.cancelAudioGate = () => {
+                els.audio.removeEventListener('playing', begin);
+                clearTimeout(timer);
+                this.cancelAudioGate = null;
+            };
         }
     }
 
@@ -5332,8 +5444,22 @@ class StreamRuntime {
     renderFrame(now) {
         this.raf = null;
         if (this.state !== 'playing' || !this.ready) return;
-        this.raf = requestAnimationFrame(this.renderFrame);
         const params = this.app.params;
+        if (this.inputEnded && !this.pendingPackets.length && !this.frameBuffer.length) {
+            if (this.nativeSourceFile && this.presented && params.loop) {
+                const epoch = this.epoch;
+                this._startNative(this.nativeSourceFile, params).catch(error => {
+                    if (epoch !== this.epoch) return;
+                    this.app.setConnection(error?.message || 'Native stream failed');
+                    this.stop(false);
+                });
+            } else {
+                this.app.setConnection('Stream ended');
+                this.stop(false, true);
+            }
+            return;
+        }
+        this.raf = requestAnimationFrame(this.renderFrame);
         let masterClock;
         if (els.audio && els.audio.readyState >= 1 && !els.audio.paused) {
             masterClock = els.audio.currentTime;
@@ -5348,6 +5474,7 @@ class StreamRuntime {
         if (this.frameBuffer[0].time > masterClock + params.futureWaitThreshold) return;
 
         const frame = this.frameBuffer.shift().data;
+        this.presented = true;
         this.frameCount++;
         if (now - this.lastFpsUpdate >= 1000) {
             this.currentFps = this.frameCount;
@@ -5356,7 +5483,7 @@ class StreamRuntime {
             this.app.updateMeters();
         }
 
-        if (this.renderMode === 1) {
+        if (this.renderMode === 1 && !this.pixelMode) {
             els.player.style.display = 'block';
             els.player.style.color = '#fff';
             els.player.textContent = frame;
@@ -5484,15 +5611,15 @@ class StreamRuntime {
         };
     }
 
-    stop(resetUi = true) {
+    stop(resetUi = true, holdLastFrame = false) {
         this.state = 'idle';
-        this.ready = false;
+        this._resetTimeline();
         if (this.raf) cancelAnimationFrame(this.raf);
         this.raf = null;
         this._resetNativeSession();
         this.transport = 'websocket';
         if (this.ws) {
-            this.ws.onclose = null;
+            this.ws.onopen = this.ws.onmessage = this.ws.onerror = this.ws.onclose = null;
             this.ws.close();
             this.ws = null;
         }
@@ -5500,10 +5627,11 @@ class StreamRuntime {
             els.audio.pause();
             els.audio.src = '';
         }
-        this.frameBuffer.length = 0;
-        this.ctx.clearRect(0, 0, els.canvas.width, els.canvas.height);
-        els.player.textContent = '';
-        els.player.style.display = 'none';
+        if (!holdLastFrame) {
+            this.ctx.clearRect(0, 0, els.canvas.width, els.canvas.height);
+            els.player.textContent = '';
+            els.player.style.display = 'none';
+        }
         if (resetUi) this.app.setConnection('Disconnected');
     }
 }
@@ -5970,6 +6098,7 @@ class RendererLabApp {
     constructor() {
         const hasStoredParams = localStorage.getItem(STORAGE_KEY) !== null;
         this.params = startupSafeParams(migrateStoredParams(parseStoredJson(STORAGE_KEY, DEFAULT_PARAMS)));
+        this.videoPaused = false;
         this.paletteCycleTransport = createCycleTransport();
         this.sceneTransport = createCycleTransport();
         this.sceneResetId = 0;
@@ -6062,6 +6191,7 @@ class RendererLabApp {
         this.nativeOutputTransitionArmOkCount = 0;
         this.nativeOutputTransitionArmFailedCount = 0;
         this.screenshotBusy = false;
+        this.copyBusy = false;
         this.screenshotStatusTimer = null;
         this.uiPerfSmokeActive = false;
         this.outputDisplay = parseStoredJson(OUTPUT_DISPLAY_KEY, 'auto');
@@ -6918,19 +7048,23 @@ class RendererLabApp {
     }
 
     _tauriRawVideoFile(params) {
-        return nativeVideoFallbackSource(params, this.customTauriFile);
+        return nativeVideoFallbackSource(params, this.youtube?.owns(params.mediaUrl) ? this.youtube.file : this.customTauriFile);
     }
 
     _shouldUseTauriRawVideoSource(params) {
         if (!isTauriRuntime()) return false;
         const file = this._tauriRawVideoFile(params);
+        if (file && this.youtube?.owns(params.mediaUrl)) {
+            const video = document.createElement('video');
+            if (!video.canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"')) return true;
+        }
         return Boolean(file && isMkvName(file.name || params.mediaUrl));
     }
 
     async _loadTauriRawVideoSource(params, options) {
         const file = this._tauriRawVideoFile(params);
         if (!file) throw new Error('Native video source is unavailable');
-        const source = new TauriRawVideoSource(file, params, options);
+        const source = new TauriRawVideoSource(file, params, { ...options, queueAudio: this.youtube?.owns(params.mediaUrl) });
         return source.start();
     }
 
@@ -6984,6 +7118,7 @@ class RendererLabApp {
             return await loadMediaSource(params.mediaUrl, {
                 type: forcedMediaType(params),
                 loop: params.loop,
+                anonymous: this.youtube?.owns(params.mediaUrl),
                 muted: params.muted
             });
         } catch (error) {
@@ -7065,6 +7200,7 @@ class RendererLabApp {
     }
 
     _activeSourceId() {
+        if (this.youtube?.owns(this.params.mediaUrl)) return 'youtube';
         if (isTransportSource(this.params)) return `video-io:${this.params.mediaType}`;
         if (isCameraParams(this.params)) return CAMERA_SOURCE_ID;
         const matched = findSourcePreset(this.params.mediaUrl, this.params.mediaType);
@@ -7151,6 +7287,13 @@ class RendererLabApp {
                 this.controlInputs.set(config.key, { input, value, config, row, section });
             }
             if (group.title === 'Space / Motion') {
+                const trigger = document.createElement('button');
+                trigger.id = 'touch-trigger';
+                trigger.type = 'button';
+                trigger.textContent = 'Trigger at center';
+                this.touchTrigger = trigger;
+                this.controlInputs.get('touchOrbit').row.after(trigger);
+                bindTouch(this, els.gpuStage, trigger);
                 const reset = document.createElement('button');
                 reset.type = 'button'; reset.textContent = 'Reset scene / trails';
                 reset.addEventListener('click', () => this._resetScene());
@@ -7178,6 +7321,7 @@ class RendererLabApp {
     }
 
     _resetScene() {
+        this.sceneTransport.touch = this.sceneTransport.view = null;
         Object.assign(this.sceneTransport, createCycleTransport(this.running && !this.params.sceneFreeze ? this.params.sceneSpeed : 0));
         this.params.sceneOffset = 0;
         this.sceneResetId++;
@@ -7287,6 +7431,21 @@ class RendererLabApp {
             this._paramChanged('backend', true);
         });
         els.addCustomFile.addEventListener('click', () => this._openCustomFilePicker());
+        this.youtube = bindYouTube(this);
+        els.videoPlayback.addEventListener('click', () => this._toggleVideoPlayback());
+        els.videoMute.addEventListener('click', () => {
+            const silent = this.params.muted || this.params.volume === 0;
+            if (this.params.volume === 0) this.params.volume = DEFAULT_PARAMS.volume;
+            this.params.muted = !silent;
+            this._syncInputValues(['muted', 'volume']);
+            this._paramChanged('muted');
+        });
+        els.videoVolume.addEventListener('input', () => {
+            this.params.volume = Number(els.videoVolume.value);
+            if (this.params.volume > 0) this.params.muted = false;
+            this._syncInputValues(['muted', 'volume']);
+            this._paramChanged('volume');
+        });
         els.localMediaFile.addEventListener('change', () => this._selectLocalMediaFile());
         els.togglePlay.addEventListener('click', () => this.toggle());
         els.checkUpdate?.addEventListener('click', () => {
@@ -7335,6 +7494,11 @@ class RendererLabApp {
         });
         els.popoutWindow.addEventListener('click', () => this.openPopout());
         els.takeScreenshot?.addEventListener('click', () => this._takeScreenshot());
+        els.copyAscii.addEventListener('click', () => this._copyAscii());
+        els.copyDialog.addEventListener('close', () => {
+            els.copyText.value = '';
+            els.copyAscii.focus();
+        });
         els.playlistClose?.addEventListener('click', () => this._closePlaylistDialog());
         els.playlistDialog?.addEventListener('click', (event) => {
             if (event.target === els.playlistDialog) this._closePlaylistDialog();
@@ -7646,9 +7810,10 @@ class RendererLabApp {
                 documentVisible: document.visibilityState === 'visible',
                 documentFocused: document.hasFocus(),
                 rendererAnimationId: Number(renderer?.animationId || renderer?.raf || 0),
-                videoReadyState: Number(this.staticRuntime.source?.element?.readyState ?? -1),
-                videoPaused: Boolean(this.staticRuntime.source?.element?.paused),
-                videoCurrentTime: Number(this.staticRuntime.source?.element?.currentTime || 0),
+                videoReadyState: this.staticRuntime.source?.isTauriRawVideo && this.staticRuntime.source.ready
+                    ? HTMLMediaElement.HAVE_CURRENT_DATA : Number(this.staticRuntime.source?.element?.readyState ?? -1),
+                videoPaused: Boolean(this.staticRuntime.source?.paused ?? this.staticRuntime.source?.element?.paused),
+                videoCurrentTime: Number(this.staticRuntime.source?.currentTime ?? this.staticRuntime.source?.element?.currentTime ?? 0),
                 cols: Number(stats?.cols || this.params.cols || 0),
                 rows: Number(stats?.rows || computeRows(this.params) || 0),
                 nativeAttempts: this.nativeOutputSyncAttemptCount - syncStart.attempts,
@@ -7708,6 +7873,11 @@ class RendererLabApp {
 
         const collectPhase = async (phase, phaseDurationMs) => {
             logMediaDiagnostic(`[ASCILINE_UI_PERF_PHASE] ${phase}`);
+            if (touchEnabled(spatial) && spatial.touchEffect !== 'view' && !spatial.sceneFreeze) {
+                const previousHit = this.sceneTransport.touch;
+                this.touchTrigger.click();
+                if (this.sceneTransport.touch === previousHit) throw new Error('3D trigger did not fire');
+            }
             let previous = sample();
             const deadline = performance.now() + Math.max(sampleMs, phaseDurationMs);
             while (performance.now() < deadline) {
@@ -8001,6 +8171,7 @@ class RendererLabApp {
                 ok: report.ok,
                 mediaUrl: report.mediaUrl,
                 columns: report.columns,
+                touchEffect: spatial.touchEffect,
                 syntheticAudio: report.syntheticAudio,
                 wtf: report.wtf,
                 nativeAudio: report.nativeAudio,
@@ -8058,7 +8229,12 @@ class RendererLabApp {
         return { ...this._wtfRenderParams(this.params), paletteCycleTransport: this.paletteCycleTransport, sceneTransport: this.sceneTransport };
     }
 
+    _mediaLoop(params) {
+        return params.loop && !(this.youtube?.multiple && this.youtube.owns(params.mediaUrl));
+    }
+
     _wtfRenderParams(params) {
+        if (params.loop && !this._mediaLoop(params)) params = { ...params, loop: false };
         return this.wtfActive ? protectWtfVisibility(params) : params;
     }
 
@@ -8079,6 +8255,7 @@ class RendererLabApp {
     _applyEffectiveRendererParams(params = this.renderParams(), key = 'live') {
         if (!this.running) return;
         params = this._wtfRenderParams(params);
+        if (this.sceneTransport.touch) freezeTouch(this.sceneTransport, params.sceneFreeze);
         if (!this.transitioning) {
             setCycleTransportRate(this.paletteCycleTransport, params.paletteCycleSpeed);
             setCycleTransportRate(this.sceneTransport, (params.sceneFreeze ? 0 : params.sceneSpeed));
@@ -8468,6 +8645,8 @@ class RendererLabApp {
     }
 
     async _switchStaticSource(sourceParams, options = {}) {
+        if (!this.youtube?.owns(sourceParams.mediaUrl)) this.youtube?.leave({reset:true});
+        this.sceneTransport.touch = null;
         if (!this.nativeOutputCapabilities?.nativeCameraPreviewBridge) {
             return this._switchStaticSourceNow(sourceParams, options);
         }
@@ -8534,6 +8713,7 @@ class RendererLabApp {
                 if (resumeWtf) this._resumeWtfAfterSourceSwitch();
                 return;
             }
+            this.videoPaused = false;
 
             if (this.starting) {
                 this.startToken++;
@@ -8647,6 +8827,8 @@ class RendererLabApp {
     }
 
     _paramChanged(key, structural = false) {
+        if (key === 'muted' || key === 'volume') this._syncVideoControls();
+        if (key === 'touchEffect') this.sceneTransport.touch = null;
         // A direct control or MIDI edit owns the current value. Stop any preset
         // tween before its next frame can overwrite the edit; a live crossfade
         // keeps the incoming scene instead of restoring the outgoing renderer.
@@ -8699,15 +8881,47 @@ class RendererLabApp {
         this._applyEffectiveRendererParams(this.renderParams(), key);
     }
 
-    async _ensureStaticVideoPlayback() {
-        if (!this.running || this.params.sourceMode !== 'static') return;
+    _playbackVideo() {
+        if (!this.running || !isLikelyVideo(this.params)) return null;
         const source = this._staticMediaSource();
-        const video = videoElementFromSource(source);
+        return source?.isTauriRawVideo ? source : videoElementFromSource(source);
+    }
+
+    _syncVideoControls() {
+        const video = this._playbackVideo();
+        els.videoControls.hidden = !video;
         if (!video) return;
+        els.videoPlayback.textContent = video.paused || video.ended ? 'Play' : 'Pause';
+        const silent = this.params.muted || this.params.volume === 0;
+        const silentVideo = video.isTauriRawVideo && !video.audio;
+        els.videoMute.textContent = silentVideo ? 'No audio' : silent ? 'Unmute' : 'Mute';
+        els.videoMute.disabled = els.videoVolume.disabled = Boolean(silentVideo);
+        els.videoVolume.value = this.params.volume;
+        els.videoVolume.title = Math.round(this.params.volume * 100) + '%';
+    }
+
+    async _toggleVideoPlayback() {
+        const video = this._playbackVideo();
+        if (!video) return;
+        this.videoPaused = !video.paused && !video.ended;
+        if (this.videoPaused) video.pause();
+        else if (video.isTauriRawVideo) {
+            if (video.ended) await this.restart();
+            else await video.play();
+        } else {
+            await this._ensureStaticVideoPlayback({ replay:true });
+        }
+        this._syncVideoControls();
+        this._syncNativeOutputWindow(this.renderParams(), 0, { force:true, gesture:true });
+    }
+
+    async _ensureStaticVideoPlayback({ replay = false } = {}) {
+        const video = this._playbackVideo();
+        if (!video || video.isTauriRawVideo || this.videoPaused || (video.ended && !replay)) return;
 
         const mutedBefore = Boolean(this.params.muted);
         video.volume = this.params.volume;
-        video.loop = this.params.loop;
+        video.loop = this._mediaLoop(this.params);
         video.muted = this.params.muted;
 
         const playback = await playVideoWithMutedFallback(video, this.params);
@@ -8719,10 +8933,10 @@ class RendererLabApp {
     }
 
     _scheduleStaticVideoPlaybackEnsure(reason = 'staticVideoPlayback') {
-        if (!this.running || this.params.sourceMode !== 'static') return;
+        if (!this.running || this.videoPaused || this.params.sourceMode !== 'static') return;
         const run = () => {
             const video = videoElementFromSource(this._staticMediaSource());
-            if (!video || (!video.paused && !video.ended)) return;
+            if (!video || !video.paused || video.ended || this.videoPaused) return;
             this._ensureStaticVideoPlayback().catch((error) => {
                 console.info(`[Renderer] Static video playback ensure failed (${reason}):`, error);
             });
@@ -8778,6 +8992,9 @@ class RendererLabApp {
     }
 
     stop() {
+        this.youtube?.leave({resume:true});
+        this.videoPaused = false;
+        this.sceneTransport.touch = null;
         setCycleTransportRate(this.paletteCycleTransport, 0);
         setCycleTransportRate(this.sceneTransport, 0);
         if (this.nativeOutputActive) this._syncNativeOutputWindow(this.renderParams(), 0, { force: true });
@@ -8916,9 +9133,9 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#030405;col
 #mirror-stage,#mirror-canvas,#mirror-video{position:fixed;inset:0;width:100vw;height:100vh;background:#030405}
 #mirror-stage{display:grid;place-items:center;overflow:hidden;padding:1vmin;box-sizing:border-box}
 #mirror-stage canvas{display:block;width:auto!important;height:auto!important;max-width:98vw!important;max-height:98vh!important;object-fit:contain;image-rendering:pixelated}
-#mirror-video{display:none;object-fit:cover}
+#mirror-video{display:none;object-fit:contain}
 body.is-fullscreen #mirror-stage{padding:0}
-body.is-fullscreen #mirror-stage canvas{width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;object-fit:cover}
+body.is-fullscreen #mirror-stage canvas{width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important}
 #mirror-canvas{display:none}
 .popout-bar{position:fixed;top:10px;right:10px;display:flex;gap:8px;opacity:.28;transition:opacity .15s ease}
 .popout-bar:hover{opacity:1}
@@ -9017,10 +9234,11 @@ button:hover{background:#202a35}
     }
 
     _nativeOutputParams(params, cameraMeta = this._nativeCameraOutputMeta(this.params)) {
+        const source = this._staticMediaSource();
         const effective = effectiveGridParams(
             params,
-            cameraMeta?.captureWidth || this.gpu?.source?.width || 1920,
-            cameraMeta?.captureHeight || this.gpu?.source?.height || 1080,
+            cameraMeta?.captureWidth || source?.width || 1920,
+            cameraMeta?.captureHeight || source?.height || 1080,
             'webgpu'
         );
         return {
@@ -9029,6 +9247,8 @@ button:hover{background:#202a35}
             ...spatialParams(params, this.sceneTransport),
             sceneClockMs: cycleNowMs(),
             sceneResetId: this.sceneResetId,
+            sceneTouch: this.sceneTransport.touch ?? null,
+            sceneView: this.sceneTransport.view ?? null,
             paletteColors: paletteById(params.paletteId)?.colors || [],
             paletteCycleRanges: paletteById(params.paletteId)?.cycleRanges || [],
             paletteCycleClockMs: cycleNowMs(),
@@ -9038,7 +9258,7 @@ button:hover{background:#202a35}
             mediaUrl: this.params.mediaUrl,
             mediaType: this.params.mediaType,
             sourceName: this.params.sourceName,
-            loop: this.params.loop,
+            loop: this._mediaLoop(this.params),
             muted: this.params.muted,
             volume: this.params.volume,
             cameraDeviceLabel: cameraMeta?.deviceLabel || '',
@@ -9098,6 +9318,7 @@ button:hover{background:#202a35}
     }
 
     _nativeOutputSourceId() {
+        if (this.youtube?.owns(this.params.mediaUrl)) return this.youtube.file.id;
         if (this.customTauriFile?.id && this.params.mediaUrl === this.customTauriFile.url) {
             return this.customTauriFile.id;
         }
@@ -9289,8 +9510,10 @@ button:hover{background:#202a35}
     _syncNativeOutputWindow(params = this.renderParams(), minIntervalMs = 0, options = {}) {
         if (this.nativeOutputSourceSwitching) return;
         if (!this.nativeOutputActive || !this._canUseNativeOutputWindow()) return;
-        if (!options.force && (this.nativeOutputTransitionArming || this.nativeOutputTransition)) return;
-        const payload = this._nativeOutputPayload(params);
+        const transition = options.gesture ? this.nativeOutputTransition : null;
+        if (!options.force && (this.nativeOutputTransitionArming || (this.nativeOutputTransition && !transition))) return;
+        // A live gesture updates both endpoints without changing the fade clock.
+        const payload = this._nativeOutputPayload(transition?.toParams ?? params, transition);
         this.nativeOutputPendingPayload = payload;
         this.nativeOutputPendingMinInterval = Math.max(0, Number(minIntervalMs) || 0);
         this._flushNativeOutputWindowSync();
@@ -9373,7 +9596,7 @@ button:hover{background:#202a35}
         };
         if (this.videoIo.active) {
             const result = localStart();
-            this.videoIo.transition = this._nativeOutputPayload(to, { kind, startAtUnixMs: result.startAtUnixMs, durationMs, fromParams: from }).transition;
+            this.videoIo.transition = { kind, startAtUnixMs: result.startAtUnixMs, durationMs, fromParams: from };
             return result;
         }
         if (this.nativeOutputSourceSwitching) return localStart();
@@ -9445,7 +9668,7 @@ button:hover{background:#202a35}
             return localStart();
         }
 
-        this.nativeOutputTransition = { token, kind, startAtUnixMs, durationMs };
+        this.nativeOutputTransition = { token, kind, startAtUnixMs, durationMs, fromParams: from, toParams: to };
         if (audioRevision !== this.audioReactiveRevision) {
             this._finishNativeOutputTransition(token, this.renderParams());
         }
@@ -9848,7 +10071,7 @@ button:hover{background:#202a35}
             if (this.params.backend === 'canvas2d' || this.params.backend === 'pixel-canvas') {
                 const renderer = new CanvasStaticRenderer(this.popoutStage);
                 await renderer.start(params, {
-                    mediaState: this._captureStaticMediaState(),
+                    preservePlayback: true,
                     source,
                     ownsSource: false
                 });
@@ -10048,6 +10271,59 @@ button:hover{background:#202a35}
             : null;
     }
 
+    _syncCopyButton() {
+        const renderer = this.staticRuntime.renderer;
+        let reason = '';
+        if (this.copyBusy) reason = 'Copying…';
+        else if (!this.running || !renderer || this.params.sourceMode !== 'static') reason = 'Start a local renderer to copy text';
+        else if (this.staticRuntime.crossfading || this.transitionFadeCanvas) reason = 'Wait for the crossfade to finish';
+        else if (!nativeOutputGlyphMode(this.params)) reason = 'Choose glyph mode to copy text';
+        else if (renderer.readbackBlocked || !(renderer.readGlyphText ? renderer.frameCount : renderer.frameGlyphRamp)) reason = 'No glyph frame available';
+        els.copyAscii.disabled = Boolean(reason);
+        els.copyAscii.title = reason || els.copyAscii.getAttribute('aria-label');
+        return !reason;
+    }
+
+    async _copyAscii() {
+        if (!this._syncCopyButton()) return;
+        this.copyBusy = true;
+        this._syncCopyButton();
+        this._setScreenshotStatus('Copying…', 0);
+        try {
+            const renderer = this.staticRuntime.renderer;
+            const frame = renderer.readGlyphText ? renderer.readGlyphText() : readGpuText(renderer);
+            const text = frame.then(value => {
+                if (!value || this.staticRuntime.renderer !== renderer || this.staticRuntime.crossfading || this.transitionFadeCanvas) {
+                    throw new Error('No stable glyph frame');
+                }
+                return value;
+            });
+            try {
+                // WebKit needs the clipboard request in the click handler, even
+                // when WebGPU is still mapping its one-shot staging buffer.
+                if (navigator.clipboard?.write && window.ClipboardItem) {
+                    const data = text.then(value => new Blob([value], { type: 'text/plain' }));
+                    // Access can be denied before the clipboard consumes data.
+                    const write = async () => navigator.clipboard.write([new ClipboardItem({ 'text/plain': data })]);
+                    await Promise.all([write(), data]);
+                } else {
+                    await navigator.clipboard.writeText(await text);
+                }
+                this._setScreenshotStatus('Text copied');
+            } catch {
+                els.copyText.value = await text;
+                els.copyDialog.showModal();
+                els.copyText.select();
+                this._setScreenshotStatus('');
+            }
+        } catch {
+            this._setScreenshotStatus('Frame unavailable');
+        } finally {
+            this.copyBusy = false;
+            this._syncCopyButton();
+        }
+    }
+
     async _takeScreenshot() {
         if (!isTauriRuntime() || this.screenshotBusy) return;
         this.screenshotBusy = true;
@@ -10078,6 +10354,7 @@ button:hover{background:#202a35}
     }
 
     _captureStaticMediaState(nextParams = this.params) {
+        if (!this.staticRuntime.canReuseSource(this.params)) return null;
         return captureVideoPlaybackState(this._staticMediaSource(), this.params, nextParams);
     }
 
@@ -10165,7 +10442,24 @@ button:hover{background:#202a35}
         return predicate ? predicate(this._controlContext()) : true;
     }
 
+    _syncTouchTrigger() {
+        if (this.touchTrigger) this.touchTrigger.disabled = !this.running || this.params.sceneFreeze;
+    }
+
     _updateControlVisibility() {
+        const touch = this.params.sourceMode === 'static' && touchEnabled(this.params);
+        els.gpuStage.classList.toggle('touch-enabled', touch);
+        els.gpuStage.tabIndex = touch ? 0 : -1;
+        if (touch) els.gpuStage.setAttribute('aria-label', '3D preview. Arrows orbit, Shift and arrows pan, plus or minus zoom, Home resets the view.');
+        else els.gpuStage.removeAttribute('aria-label');
+        const trigger = this.touchTrigger;
+        if (trigger) {
+            trigger.hidden = !touch || this.params.touchEffect === 'view';
+            const hint = $('description-touchEffect');
+            hint.hidden = !touch;
+            hint.textContent = (trigger.hidden ? '' : 'Click to trigger. ') + SPATIAL_CONTRACT.touchEffect.description;
+            this._syncTouchTrigger();
+        }
         els.sourceList.closest('.source-panel')?.classList.toggle('control-hidden', this.params.sourceMode !== 'static');
         const sections = new Set();
         for (const [key, entry] of this.controlInputs.entries()) {
@@ -10186,7 +10480,11 @@ button:hover{background:#202a35}
     }
 
     updateMeters() {
+        this.youtube?.tick();
+        this._syncVideoControls();
         const renderParams = this.renderParams();
+        this._syncTouchTrigger();
+        this._syncCopyButton();
         const streamStats = this.streamRuntime.getStats();
         const staticStats = this.staticRuntime.getStats();
         const stats = this.params.sourceMode === 'stream' ? streamStats : staticStats;
@@ -11081,6 +11379,7 @@ button:hover{background:#202a35}
     async _transitionTo(target, seconds, rendererContext = {}) {
         const token = ++this.transitionToken;
         const before = { ...this.params };
+        if (before.sceneFreeze !== target.sceneFreeze) freezeTouch(this.sceneTransport, target.sceneFreeze);
         const changed = Object.keys(target).filter((key) => target[key] !== before[key]);
         const needsRebuild = changed.some((key) => STRUCTURAL_KEYS.has(key)) ||
             ((before.paletteCycleMode !== 'off' || target.paletteCycleMode !== 'off') &&
@@ -11098,7 +11397,9 @@ button:hover{background:#202a35}
             return token === this.transitionToken;
         }
         if (needsRebuild) {
-            return this._crossfadeRebuild(target, seconds, token, rendererContext);
+            const fade = this._crossfadeRebuild(target, seconds, token, rendererContext);
+            this._syncCopyButton();
+            return fade.finally(() => this._syncCopyButton());
         }
         return this._tweenParams(before, target, seconds, {}, token);
     }
@@ -11940,7 +12241,9 @@ button:hover{background:#202a35}
     }
 
     _persist() {
-        saveJson(STORAGE_KEY, persistedParams(this.params));
+        const prefs = persistedParams(this.params);
+        if (this.youtube?.localMute != null) prefs.muted = this.youtube.localMute;
+        saveJson(STORAGE_KEY, prefs);
     }
 
     _persistPresets() {

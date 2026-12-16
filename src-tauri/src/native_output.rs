@@ -464,6 +464,7 @@ struct NativeMirrorFrame {
 struct NativeRenderParams {
     spatial: spatial::Params,
     loop_media: bool,
+    pause_media: bool,
     cols: u32,
     rows: u32,
     auto_rows: bool,
@@ -3334,7 +3335,7 @@ fn resolve_output_source(
         .clone()
         .unwrap_or_else(|| media_type_for_path(&path).to_string());
     let start_seconds = payload.media_state.as_ref().and_then(|state| {
-        if state.paused.unwrap_or(false) || state.ended.unwrap_or(false) {
+        if state.ended.unwrap_or(false) {
             return None;
         }
         state
@@ -3344,6 +3345,7 @@ fn resolve_output_source(
     let captured_at_unix_ms = payload
         .media_state
         .as_ref()
+        .filter(|state| !state.paused.unwrap_or(false))
         .and_then(|state| state.captured_at_unix_ms)
         .filter(|value| value.is_finite() && *value > 0.0);
     let playback_rate = payload
@@ -3471,6 +3473,7 @@ impl NativeRenderParams {
         let mut out = Self {
             spatial: spatial::Params::from_input(&params.spatial),
             loop_media: params.loop_.unwrap_or(true),
+            pause_media: payload.media_state.as_ref().is_some_and(|state| state.paused == Some(true)),
             cols: u32_param(params.cols, 480).clamp(1, 4096),
             rows: u32_param(params.rows, 0).min(4096),
             auto_rows: params.auto_rows.unwrap_or(true),
@@ -3717,6 +3720,10 @@ fn run_render_producer_loop(
         }
         next_frame_at = now + interval;
 
+        // Opening Pop Out while paused still needs the first frame at the seek point.
+        if current_params.pause_media && frame_slot.version.load(Ordering::Acquire) > 0 {
+            continue;
+        }
         let Some(active_reader) = reader.as_mut() else {
             std::thread::sleep(Duration::from_millis(30));
             continue;
@@ -3897,7 +3904,7 @@ fn run_render_loop(
         }
         next_frame_at = now + interval;
 
-        if let Some(reader) = reader.as_mut() {
+        if let Some(reader) = reader.as_mut().filter(|_| !current_params.pause_media || last_frame.is_none()) {
             match reader
                 .read_next_frame()
                 .map_err(|error| error.to_string())?
@@ -4410,6 +4417,14 @@ fn validate_mirror_dimensions(width: u32, height: u32) -> Result<(), String> {
     Ok(())
 }
 
+// Fit the logical canvas inside the display, matching the preview's object-fit.
+fn fit_output(w: u32, h: u32, width: u32, height: u32) -> (f64, f64, f64) {
+    let scale = (width as f64 / w.max(1) as f64).min(height as f64 / h.max(1) as f64);
+    let x = (width as f64 - w as f64 * scale) * 0.5;
+    let y = (height as f64 - h as f64 * scale) * 0.5;
+    (scale, x, y)
+}
+
 fn render_native_mirror_frame_to_buffer(
     frame: &NativeMirrorFrame,
     buffer: &mut [u32],
@@ -4423,18 +4438,14 @@ fn render_native_mirror_frame_to_buffer(
     }
     buffer.fill(rgb_u32(3, 4, 5));
 
-    let scale =
-        (width as f64 / frame.width.max(1) as f64).max(height as f64 / frame.height.max(1) as f64);
-    let draw_width = (frame.width as f64 * scale).ceil().max(1.0);
-    let draw_height = (frame.height as f64 * scale).ceil().max(1.0);
-    let offset_x = (width as f64 - draw_width) * 0.5;
-    let offset_y = (height as f64 - draw_height) * 0.5;
-
-    for y in 0..height_usize {
-        let src_y = ((y as f64 - offset_y) / scale).clamp(0.0, (frame.height - 1) as f64);
+    let (scale, offset_x, offset_y) = fit_output(frame.width, frame.height, width, height);
+    let x_pad = offset_x.round() as usize;
+    let y_pad = offset_y.round() as usize;
+    for y in y_pad..height_usize - y_pad {
+        let src_y = ((y as f64 + 0.5 - offset_y) / scale - 0.5).clamp(0.0, (frame.height - 1) as f64);
         let dst_row = y * width_usize;
-        for x in 0..width_usize {
-            let src_x = ((x as f64 - offset_x) / scale).clamp(0.0, (frame.width - 1) as f64);
+        for x in x_pad..width_usize - x_pad {
+            let src_x = ((x as f64 + 0.5 - offset_x) / scale - 0.5).clamp(0.0, (frame.width - 1) as f64);
             buffer[dst_row + x] = if frame.smoothing {
                 sample_rgb_linear(frame, src_x, src_y)
             } else {
@@ -4729,11 +4740,7 @@ fn render_native_frame_to_buffer(
     let cell_height = params.cell_height.max(1);
     let render_width = cols.saturating_mul(cell_width).max(1);
     let render_height = rows.saturating_mul(cell_height).max(1);
-    let scale = (width as f64 / render_width as f64).max(height as f64 / render_height as f64);
-    let draw_width = (render_width as f64 * scale).ceil().max(1.0);
-    let draw_height = (render_height as f64 * scale).ceil().max(1.0);
-    let offset_x = (width as f64 - draw_width) * 0.5;
-    let offset_y = (height as f64 - draw_height) * 0.5;
+    let (scale, offset_x, offset_y) = fit_output(render_width, render_height, width, height);
 
     let cell_colors = native_cell_colors(frame, params, cols, rows, frame_index);
     if cell_colors.is_empty() {
@@ -4744,12 +4751,6 @@ fn render_native_frame_to_buffer(
     let y_spans = native_axis_spans(rows, cell_height, scale, offset_y, height_usize);
     if x_spans.is_empty() || y_spans.is_empty() {
         return;
-    }
-
-    if !native_axis_spans_cover(&x_spans, width_usize)
-        || !native_axis_spans_cover(&y_spans, height_usize)
-    {
-        buffer.fill(background);
     }
 
     let cols_usize = cols as usize;
@@ -4856,30 +4857,6 @@ fn native_axis_spans(
         }
     }
     spans
-}
-
-#[cfg(any(not(target_os = "macos"), test))]
-fn native_axis_spans_cover(spans: &[NativeAxisSpan], limit: usize) -> bool {
-    if limit == 0 {
-        return true;
-    }
-    let Some(first) = spans.first() else {
-        return false;
-    };
-    let mut covered_until = first.end;
-    if first.start > 0 {
-        return false;
-    }
-    for span in spans.iter().skip(1) {
-        if span.start > covered_until {
-            return false;
-        }
-        covered_until = covered_until.max(span.end);
-        if covered_until >= limit {
-            return true;
-        }
-    }
-    covered_until >= limit
 }
 
 fn native_grid_dimensions(
@@ -5370,6 +5347,21 @@ mod tests {
     }
 
     #[test]
+    fn native_media_pause_follows_the_transport_on_each_update() {
+        let mut payload = base_payload();
+        payload.media_state = Some(NativeOutputMediaState {
+            current_time: Some(3.5),
+            paused: Some(true),
+            ended: Some(false),
+            playback_rate: Some(1.0),
+            captured_at_unix_ms: Some(500.0),
+        });
+        assert!(NativeRenderParams::from_payload(&payload).pause_media);
+        payload.media_state.as_mut().unwrap().paused = Some(false);
+        assert!(!NativeRenderParams::from_payload(&payload).pause_media);
+    }
+
+    #[test]
     fn native_media_start_compensates_for_handoff_elapsed_time() {
         let source = NativeOutputSource {
             path: PathBuf::from("media/test.mp4"),
@@ -5619,7 +5611,7 @@ mod tests {
     }
 
     #[test]
-    fn native_render_expands_cells_to_output_buffer() {
+    fn native_render_and_mirror_fit_cells_without_extending_edges() {
         let mut params = params();
         params.glyph_mode = false;
         params.auto_rows = false;
@@ -5635,10 +5627,22 @@ mod tests {
         let mut buffer = vec![0; 16];
         render_native_frame_to_buffer(&frame, &params, &mut buffer, 4, 4, 0);
 
-        assert_eq!(buffer[0], rgb_u32(255, 0, 0));
-        assert_eq!(buffer[1], rgb_u32(255, 0, 0));
-        assert_eq!(buffer[2], rgb_u32(0, 0, 255));
-        assert_eq!(buffer[3], rgb_u32(0, 0, 255));
+        let margin = rgb_u32(3, 4, 5);
+        let red = rgb_u32(255, 0, 0);
+        let blue = rgb_u32(0, 0, 255);
+        assert_eq!(&buffer[..4], &[margin; 4]);
+        assert_eq!(&buffer[4..8], &[red, red, blue, blue]);
+        assert_eq!(&buffer[8..12], &[red, red, blue, blue]);
+        assert_eq!(&buffer[12..], &[margin; 4]);
+        let mirror = NativeMirrorFrame {
+            width: frame.width,
+            height: frame.height,
+            data: frame.data,
+            smoothing: false,
+        };
+        let mut mirrored = [0; 16];
+        render_native_mirror_frame_to_buffer(&mirror, &mut mirrored, 4, 4);
+        assert_eq!(buffer, mirrored);
     }
 
     #[test]
@@ -5698,7 +5702,6 @@ mod tests {
                 }
             ]
         );
-        assert!(native_axis_spans_cover(&spans, 4));
     }
 
     #[test]
