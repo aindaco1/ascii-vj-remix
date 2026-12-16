@@ -15,6 +15,8 @@
 - Review the added helper notices under **Software licenses**.
 - Pause and resume videos from **Source**, with mute and volume controls.
   Pop Out fits the full frame when video and display proportions differ.
+- On Windows, Pop Out can show media while the GPU prepares procedural
+  scenes in the background.
 - Finish the last buffered frames of FFmpeg clips before stopping or looping.
   Target FPS changes keep the media clock running at the same speed.
 - Keep adaptive Stream packets in order and discard work from old sessions.

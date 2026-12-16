@@ -125,10 +125,10 @@ native device opening fails. Windows keeps the preflight capture alive instead
 of opening the same device twice. Its asynchronous Media Foundation callback
 feeds a latest-frame slot independently of GPU rendering and preview reads.
 
-Windows uses a smaller compute entry point for flat media. Procedural
-sources and 3D interactions use the full cell shader. The native renderer
-caches these pipelines on the GPU device and refreshes the bindings on
-mode changes. Frame geometry and the first-presentation check are shared.
+Windows uses a smaller compute entry point for media. The full cell shader
+compiles separately for procedural scenes. Either path can use the 3D
+vertex shader. The native renderer caches pipelines on the GPU device and
+refreshes the bindings when the compute entry point changes.
 
 ### Audio
 

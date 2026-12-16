@@ -21,6 +21,18 @@ audio and playlist data. They cannot establish service availability.
 
 ## Validation
 
+The Windows renderer compiles the ordinary media path separately from
+procedural scenes. On GitHub's hosted Windows runners, the first Pop Out
+frame took 1.06 seconds from an MSI install and 0.81 seconds from NSIS,
+down from 8.57 and 9.44 seconds. Reopening took 0.38 and 0.71 seconds,
+down from 2.92 and 3.05 seconds. These are single runs on the same runner
+image, before the Windows helper replacement. See the
+[baseline](https://github.com/aindaco1/ascii-vj-remix/actions/runs/49699373928)
+and [renderer checks](https://github.com/aindaco1/ascii-vj-remix/actions/runs/49713385863).
+The [MSYS2 package run](https://github.com/aindaco1/ascii-vj-remix/actions/runs/49715732039/job/153146858747)
+measured 0.95 and 0.94 seconds to open, then 0.19 and 0.29 seconds to reopen.
+Performance varies by graphics driver and hardware.
+
 The private Apple silicon rehearsal used the production app identifier,
 Developer ID signing and a temporary updater key. Both the mounted DMG and
 the updater archive passed helper and license checks. A copy installed in
