@@ -41,31 +41,38 @@ async function check(resources) {
   });
 }
 
-// Real Windows installation also exercises installer actions, WebView detection
-// and permissions. Keep /D and _?= last and use a path without spaces for NSIS.
-async function installWindows(format, archive, dir) {
+// WiX checks the registry for a previous NSIS location. Exercise MSI first,
+// at its default location, then NSIS with an explicit disposable directory.
+async function installWindows(format, archive, temp) {
   const nsis = format === 'nsis';
-  if (nsis) run(archive, ['/S', '/D=' + dir]);
-  else run('msiexec.exe', ['/i', archive, '/qn', '/norestart', 'INSTALLDIR=' + dir]);
-  const app = join(dir, 'ascii-vj-remix.exe');
+  const { productName } = JSON.parse(readFileSync('src-tauri/tauri.conf.json'));
+  const dirs = nsis ? [temp] : [process.env.ProgramFiles, process.env['ProgramFiles(x86)']]
+    .filter(Boolean).map(root => join(root, productName));
+  const installed = () => dirs.find(dir => existsSync(join(dir, 'ascii-vj-remix.exe')));
+  assert(!installed(), 'Expected a clean installer test runner');
+  if (nsis) run(archive, ['/S', '/D=' + temp]);
+  else run('msiexec.exe', ['/i', archive, '/qn', '/norestart']);
   try {
-    assert(existsSync(app), 'Missing installed application in ' + dir);
+    const dir = installed();
+    assert(dir, 'Missing installed application in ' + dirs.join(' or '));
+    const app = join(dir, 'ascii-vj-remix.exe');
+    console.log('Checking installed application at ' + app);
     await check(join(dir, 'resources'));
     run(process.execPath, ['scripts/smoke_native_output_perf.mjs'], {
       env: { ...process.env, ASCILINE_SOURCE_APP: app, ASCILINE_INSTALLED_SMOKE: '1', ASCILINE_REQUIRE_YOUTUBE: '1' }
     });
   } finally {
-    if (nsis) run(join(dir, 'uninstall.exe'), ['/S', '_?=' + dir]);
+    if (nsis) run(join(temp, 'uninstall.exe'), ['/S', '_?=' + temp]);
     else run('msiexec.exe', ['/x', archive, '/qn', '/norestart']);
   }
-  assert(!existsSync(app), 'Uninstall left the app in place');
+  assert(!installed(), 'Uninstall left the app in place');
   console.log('Installed, played and uninstalled ' + format);
 }
 
 if (mac) {
   await check(join(target, 'youtube-dev/ASCII VJ Remix Dev.app/Contents/Resources/resources'));
 } else {
-  const formats = win ? ['nsis', 'msi'] : ['appimage', 'deb', 'rpm'];
+  const formats = win ? ['msi', 'nsis'] : ['appimage', 'deb', 'rpm'];
   for (const format of formats) {
     const folder = join(target, 'release/bundle', format);
     const archives = readdirSync(folder).filter(n => n.toLowerCase().endsWith('.' + (format === 'nsis' ? 'exe' : format)));
