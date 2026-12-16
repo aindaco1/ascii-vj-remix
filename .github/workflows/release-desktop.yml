@@ -104,8 +104,7 @@ jobs:
       - name: Install Linux FFmpeg build prerequisites
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          bash scripts/install_ubuntu_packages.sh --no-install-recommends \
             build-essential \
             ca-certificates \
             curl \
@@ -190,8 +189,7 @@ jobs:
       - name: Install Linux Tauri build prerequisites
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          bash scripts/install_ubuntu_packages.sh --no-install-recommends \
             libwebkit2gtk-4.1-dev \
             libayatana-appindicator3-dev \
             libasound2-dev \
@@ -275,8 +273,7 @@ jobs:
       - name: Install Linux Tauri bundling prerequisites
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          bash scripts/install_ubuntu_packages.sh --no-install-recommends \
             ca-certificates \
             curl \
             libwebkit2gtk-4.1-dev \
@@ -485,8 +482,7 @@ jobs:
         run: |
           if [ "${{ runner.os }}" = "Linux" ]; then
             sudo sed -i "s/^Types: deb$/Types: deb deb-src/" /etc/apt/sources.list.d/ubuntu.sources
-            sudo apt-get update
-            sudo apt-get install -y 7zip ubuntu-dev-tools
+            bash scripts/install_ubuntu_packages.sh 7zip ubuntu-dev-tools
             sevenzip=$(command -v 7zz || command -v 7z)
             echo "ASCII_SEVENZIP=$sevenzip" >> "$GITHUB_ENV"
           fi
@@ -657,8 +653,7 @@ jobs:
       - name: Install Linux smoke prerequisites
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          bash .release-tooling/scripts/install_ubuntu_packages.sh --no-install-recommends \
             avahi-daemon \
             libavahi-client3 \
             libavahi-common3 \

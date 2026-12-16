@@ -51,8 +51,7 @@ jobs:
       - name: Install Linux Tauri prerequisites
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          bash scripts/install_ubuntu_packages.sh --no-install-recommends \
             avahi-daemon \
             libavahi-client3 \
             libavahi-common3 \
@@ -198,8 +197,7 @@ jobs:
         if: runner.os == 'Linux' && github.event_name == 'pull_request'
         run: |
           sudo sed -i "s/^Types: deb$/Types: deb deb-src/" /etc/apt/sources.list.d/ubuntu.sources
-          sudo apt-get update
-          sudo apt-get install -y 7zip ubuntu-dev-tools
+          bash scripts/install_ubuntu_packages.sh 7zip ubuntu-dev-tools
           sevenzip=$(command -v 7zz || command -v 7z)
           echo "ASCII_SEVENZIP=$sevenzip" >> "$GITHUB_ENV"
           node scripts/stage_appimage_runtime.mjs
