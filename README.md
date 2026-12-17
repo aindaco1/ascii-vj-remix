@@ -74,13 +74,10 @@ set and platform limits. It also covers [system requirements](docs/USER_GUIDE.md
 [hardware](docs/USER_GUIDE.md#hardware-guidance), and
 [battery and heat](docs/USER_GUIDE.md#battery-and-heat-warning).
 
-Media and audio analysis stay local unless you enable a video output. NDI sends
-video over the LAN; Syphon shares it with apps on the same Mac. Sharing starts
-off on launch. The app bundles its runtime assets; intentional internet paths
-are signed updater checks/downloads and production-only reviewed, sanitized
-crash reports. The queue contacts YouTube when
-you load a link and downloads the current and next clips for local playback. See
-[privacy and offline behavior](docs/USER_GUIDE.md#privacy-and-offline-behavior).
+Rendering and audio analysis run locally. Video sharing starts off on launch.
+When you load a YouTube link, Remix downloads the current clip and prepares
+the next one for local playback. See [privacy and offline behavior](docs/USER_GUIDE.md#privacy-and-offline-behavior)
+for network access, updates and crash reports.
 
 ## Install Guide
 

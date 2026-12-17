@@ -106,10 +106,10 @@ The production runtime is intentionally narrow:
   Policy.
 - Production CSP does not allow arbitrary localhost HTTP/WebSocket endpoints;
   localhost stream/dev endpoints exist only in `devCsp`.
-- `npm run check:tauri-policy` verifies the local-only runtime policy, the
-  GitHub updater endpoint exception, and the Rust-only crash reporter command
-  boundary. It also matches each literal frontend Tauri invocation to its
-  generated permission file and main-window capability grant.
+- `npm run check:tauri-policy` verifies the production webview policy, the
+  GitHub updater endpoint and the Rust-only crash reporter. It checks that
+  only the main window can invoke `youtube_media` and matches each literal
+  frontend Tauri invocation to its permission file and capability grant.
 - Capabilities in `src-tauri/capabilities/` split main-window privileges from
   output-window privileges.
 - The main window owns media selection, output management, audio providers, and
@@ -306,7 +306,7 @@ Development rules:
 
 ## Updater and Release Secrets
 
-The updater is the intentional online path. It reads:
+The updater reads the public release manifest.
 
 ```text
 https://github.com/aindaco1/ascii-vj-remix/releases/latest/download/latest.json

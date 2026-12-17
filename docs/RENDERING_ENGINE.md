@@ -40,9 +40,10 @@ Source selection
   -> optional shared native output (Pop Out / NDI / Syphon)
 ```
 
-Source selection can come from built-in media, user-selected files, camera
-streams, mixed cameras, or development stream sessions. The renderer runtime
-chooses the best backend for the active source and environment.
+Sources include built-in media, user-selected files, cached clips from the
+[YouTube queue](USER_GUIDE.md#youtube-queue), camera streams, mixed cameras
+and development stream sessions. The renderer runtime chooses the best
+backend for the active source and environment.
 
 ## Source Layer
 
@@ -68,8 +69,8 @@ dialog command and registers the selected file under a session-local media id.
 That media id is exposed to the webview through Tauri's asset protocol.
 MKV files use the bundled FFmpeg raw-frame path immediately. Other selected
 videos try the platform decoder first and retry through bundled FFmpeg if that
-decoder rejects the file. A bundled YouTube clip also checks H.264/AAC
-support first. On its raw path, FFmpeg decodes four-second stereo blocks
+decoder rejects the file. The YouTube queue checks H.264/AAC support
+before playback. On its raw path, FFmpeg decodes four-second stereo blocks
 at 48 kHz. Web Audio schedules them against the raw video clock. Pause,
 loop and source replacement invalidate late buffers and stop scheduled audio.
 Pop Out receives frames only.
@@ -150,8 +151,9 @@ Tauri desktop audio sources:
 The audio layer outputs bounded feature vectors, not raw audio buffers or raw
 visual frames.
 
-Video soundtrack playback belongs to the selected media element. Volume, mute,
-and looping are global playback settings excluded from visual presets (including
+The selected media element plays the soundtrack unless the YouTube queue
+uses the [FFmpeg fallback](#custom-files). Volume, mute, and looping are
+global playback settings excluded from visual presets (including
 older imports) and WTF randomization. Renderer changes reuse the playing source;
 explicit playback edits during a transition still take effect immediately.
 

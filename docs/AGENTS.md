@@ -63,7 +63,7 @@ ASCII/cell visuals.
 - Runtime must be local-first and offline by default.
 - Do not add CDN, hosted font, hosted decoder, telemetry, or online runtime
   dependencies.
-- Standard online runtime paths are limited to the production app's bounded
+- Standard online runtime paths include the production app's bounded
   release-metadata check for signed updater artifacts at launch, explicit
   updater download/install actions, and production-only reviewed/sanitized
   crash report submission. Explicitly configured macOS licensing pilot builds
@@ -72,8 +72,9 @@ ASCII/cell visuals.
   See [pilot boundaries](proposals/software-licensing-pilot.md). User-enabled NDI® discovery/input/output is an
   explicit LAN video-sharing path; Syphon is local to the Mac. See
   [native transport security](SECURITY.md#native-video-transport-boundary).
-- Only the bundled YouTube Dev candidates may retrieve user-requested
-  recordings. Keep helper arguments and URL construction in Rust, with typed
+- Desktop releases and Dev builds with bundled helpers can retrieve recordings
+  on request through the [YouTube queue](USER_GUIDE.md#youtube-queue).
+  Keep helper arguments and URL construction in Rust, with typed
   IDs, no credentials and no remote webview access. Use the local media registry.
 - Preserve the app name: ASCII VJ Remix.
 - Preserve the native app direction for macOS, Windows, and Linux.
@@ -113,7 +114,9 @@ Use the [User Guide](USER_GUIDE.md) for current behavior and
   runtime system-font lookup. Read the renderer guide before changing bounds.
 - Reuse GPU resources and source-frame versions; do not reduce visual quality
   or resolution to obtain a performance improvement.
-- Keep audio feature frames bounded and raw audio out of IPC and diagnostics.
+- Keep audio feature frames bounded and raw audio out of diagnostics.
+  Audio reactivity uses feature vectors over IPC. For YouTube playback,
+  follow the [cached audio limits](SECURITY.md#local-media-and-file-access).
   Preserve safe clamps and avoid rewriting saved presets during modulation.
 - Keep UC-33e control on the documented mioXC DIN path. MIDI targets visual,
   audio, preset, and WTF behavior; it must not target source, Camera, Pop Out,

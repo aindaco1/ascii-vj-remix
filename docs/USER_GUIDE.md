@@ -70,7 +70,7 @@ system and an internet connection to load new recordings.
   another row. Live streams, sign-in and private videos are unsupported.
   YouTube may also limit access to public videos.
 - The queue lasts for this session. Remix keeps up to eight completed
-  recordings totaling up to 1 GiB on this Mac. **Clear cache** keeps the
+  recordings totaling up to 1 GiB in the local cache. **Clear cache** keeps the
   current clip. Switch to a different source first to clear everything.
 
 ### Native Video Sharing
@@ -342,9 +342,8 @@ and requires a manually captured and verified hardware profile.
 ### Desktop Packaging and Updates
 
 - Built with Tauri v2.
-- Production runtime is local-only by default.
-- The packaged app blocks arbitrary remote HTTP(S) connections through a
-  production Content Security Policy.
+- Local rendering works offline. The production Content Security Policy
+  blocks arbitrary remote HTTP(S) connections from the webview.
 - The app uses narrow Tauri capabilities split by window:
   - The main control window can open selected media and manage output.
   - The output window has a minimal command surface.
@@ -370,8 +369,8 @@ and requires a manually captured and verified hardware profile.
 - Normal development commands use the visibly separate `ASCII VJ Remix Dev`
   app and `com.asciline.remix.dev` bundle identifier. Development builds cannot
   replace or inherit privacy grants from the production app.
-- Intentional internet paths are limited to the updater check/download flow and
-  production-only reviewed/sanitized crash report submission. User-enabled NDI
+- Internet access covers updates, reviewed production crash reports and
+  [YouTube downloads](#youtube-queue) on request. User-enabled NDI
   discovery and video sharing use the LAN.
 - Crash report submission goes through the Rust desktop layer to the
   `https://crash.dustwave.xyz` Cloudflare Worker relay. The webview does not get
@@ -573,14 +572,14 @@ ASCII VJ Remix is designed to be local-first.
   is visible to the network service.
 - The packaged app does not download renderer assets, fonts, codecs, models, or
   media providers at runtime.
-- The standard desktop app uses the internet for the updater and reviewed
-  production crash reports. Loading a YouTube
-  link sends the requested IDs and normal connection information to YouTube
-  and its media servers. The helper uses no browser cookies or account.
+- Loading a link in the [YouTube queue](#youtube-queue) sends the requested
+  IDs and normal connection information to YouTube and its media servers.
+  The helper uses no browser cookies or account.
 - **Copy as ASCII text** writes a single plain-text frame to your system
   clipboard. The app never reads your clipboard.
-- Crash reports exclude local media diagnostics and arbitrary logs. Renderer
-  failures include only bounded, sanitized preset/backend events so users can
+- Only production builds can send reviewed crash reports. Reports exclude
+  local media diagnostics and arbitrary logs. Renderer failures include
+  only bounded, sanitized preset/backend events so users can
   review and send enough context to diagnose a fallback.
 - Custom desktop file access is session-scoped. If the app says a custom file
   needs access after restart, reselect the file.

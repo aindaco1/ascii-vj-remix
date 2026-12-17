@@ -68,45 +68,7 @@ macOS arm64 and Windows/Linux x64, and must run before desktop builds/checks.
 The browser-only development path does not use native transports. See
 [native runtime packaging](RELEASING.md#native-video-runtime-packaging).
 
-### Optional YouTube Dev package
-
-On Apple silicon, Windows x64 or Linux x64, stage video I/O and FFmpeg
-as for a normal desktop build. Run `npm run licenses:sources` followed by
-`npm run bundle:youtube:dev`. The [packager](../scripts/bundle_youtube.mjs)
-checks pinned inputs, builds the isolated Dev identity and runs a local
-playlist and sound test against each extracted payload. The Windows build
-uses the WebView2 offline installer and stages an isolated MSYS2 UCRT64
-Python interpreter for the upstream yt-dlp zip application. See
-[the staging script](../scripts/lib/windows_python.mjs). Linux requires the usual AppImage
-runtime preparation plus unzip and bsdtar on the build host.
-
-On Mac, use an Apple Development signing identity. Only Deno gets JIT.
-Open `youtube-dev/ASCII VJ Remix Dev.app` in the Tauri target directory.
-Other platforms use the usual Dev installer output directories. The
-helpers are under `resources/youtube` on Mac and Windows. Linux uses
-`usr/libexec/ascii-vj-remix-dev/youtube` so the AppImage tooling does not
-rewrite them. All three put notices in `resources/licenses`. Quit other Dev instances first because they
-share preferences and cache. Ordinary builds omit the queue helpers.
-See [component sources and notices](../third_party/youtube/NOTICE.md).
-
-The release workflow sets `ASCILINE_YOUTUBE_RELEASE=1` for both the
-Rust build and packaging. Production Linux helpers have a separate path,
-`usr/libexec/ascii-vj-remix/youtube`. The Mac build signs the Python
-framework and nested binaries before Tauri copies them into the app.
-Windows and Linux run installer checks on disposable runners with the
-production identifier and no updater feed or release secrets. The Mac
-runner uses the Dev identifier and ad hoc signatures.
-
-To refresh the offline notices, run the following after staging sources.
-
-```sh
-python3 scripts/collect_deno_notices.py "$DENO_SOURCE/Cargo.lock" "$CRATE_CACHE" third_party/youtube/Deno-Dependencies.txt.gz
-python3 scripts/collect_curl_notices.py
-```
-
-Review upstream notices and update their SHA-256 values in
-`third_party/youtube/inputs.json`. The [component inventory](../third_party/youtube/NOTICE.md)
-lists remaining checks.
+To test the queue locally, build the [optional YouTube Dev package](#optional-youtube-dev-package).
 
 ### Local development
 
@@ -149,6 +111,47 @@ On macOS workspaces stored under iCloud Drive, the Tauri build helper redirects
 target output to `/private/tmp/ascii-vj-remix-tauri-target` so iCloud extended
 attributes do not break app signing. You can override the build directory with
 `ASCILINE_TAURI_TARGET_DIR` or `CARGO_TARGET_DIR`.
+
+## Optional YouTube Dev package
+
+On Apple silicon, Windows x64 or Linux x64, stage video I/O and FFmpeg
+as for a normal desktop build. Run `npm run licenses:sources` followed by
+`npm run bundle:youtube:dev`. The [packager](../scripts/bundle_youtube.mjs)
+checks pinned inputs, builds the isolated Dev identity and runs a local
+playlist and sound test against each extracted payload. The Windows build
+uses the WebView2 offline installer and stages an isolated MSYS2 UCRT64
+Python interpreter for the upstream yt-dlp zip application. See
+[the staging script](../scripts/lib/windows_python.mjs). Linux requires the usual AppImage
+runtime preparation plus unzip and bsdtar on the build host.
+
+On Mac, use an Apple Development signing identity. Only Deno gets JIT.
+Open `youtube-dev/ASCII VJ Remix Dev.app` in the Tauri target directory.
+Other platforms use the usual Dev installer output directories. The
+helpers are under `resources/youtube` on Mac and Windows. Linux uses
+`usr/libexec/ascii-vj-remix-dev/youtube` so the AppImage tooling does not
+rewrite them. All three put notices in `resources/licenses`. Quit other Dev
+instances first because they share preferences and cache. Standard Dev builds
+omit the queue helpers.
+See [component sources and notices](../third_party/youtube/NOTICE.md).
+
+The release workflow sets `ASCILINE_YOUTUBE_RELEASE=1` for both the
+Rust build and packaging. Production Linux helpers have a separate path,
+`usr/libexec/ascii-vj-remix/youtube`. The Mac build signs the Python
+framework and nested binaries before Tauri copies them into the app.
+Windows and Linux run installer checks on disposable runners with the
+production identifier and no updater feed or release secrets. The Mac
+runner uses the Dev identifier and ad hoc signatures.
+
+To refresh the offline notices, run the following after staging sources.
+
+```sh
+python3 scripts/collect_deno_notices.py "$DENO_SOURCE/Cargo.lock" "$CRATE_CACHE" third_party/youtube/Deno-Dependencies.txt.gz
+python3 scripts/collect_curl_notices.py
+```
+
+Review upstream notices and update their SHA-256 values in
+`third_party/youtube/inputs.json`. The [component inventory](../third_party/youtube/NOTICE.md)
+lists remaining checks.
 
 ## Build cleanup
 

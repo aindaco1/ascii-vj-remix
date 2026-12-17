@@ -18,7 +18,7 @@ npm run build                    # Vite production build plus local asset copy
 npm run check:offline            # Build and verify bundled/offline assets
 npm run smoke:static             # Static UI/renderer smoke harness
 npm run test:smoke-diagnostics    # Failure capture, bounded waits, and artifact-write failures
-npm run check:tauri-policy       # Production CSP and local-only runtime policy
+npm run check:tauri-policy       # Production CSP and per-window permissions
 npm run check:icons              # Canonical source and generated platform icons
 npm run check:glyph-atlas        # Unicode atlas manifest, dimensions, source, hashes
 npm run test:output-display      # Secondary-display placement simulation
