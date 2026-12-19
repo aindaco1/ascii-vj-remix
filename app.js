@@ -11843,7 +11843,11 @@ button:hover{background:#202a35}
 
     _saveCurrentPreset() {
         const name = prompt('Preset name', 'Custom Remix');
-        if (!name) return;
+        if (name) this._saveNamedPreset(name);
+    }
+
+    _saveNamedPreset(name) {
+        if (this.userPresets.length >= MAX_USER_PRESETS) return false;
         const preset = {
             id: `user-${Date.now()}`,
             name,
@@ -11851,10 +11855,18 @@ button:hover{background:#202a35}
             readonly: false,
             params: renderPresetParams(this.params)
         };
-        this.userPresets.push(preset);
+        if (this.userPresets.some(({ id }) => id === preset.id)) return false;
+        const previous = this.userPresets;
+        this.userPresets = [...previous, preset];
+        try {
+            this._persistPresets();
+        } catch (error) {
+            this.userPresets = previous;
+            throw error;
+        }
         this.activePresetId = preset.id;
-        this._persistPresets();
         this._renderPresets();
+        return true;
     }
 
     _selectedUserPreset() {

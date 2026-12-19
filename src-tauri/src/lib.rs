@@ -37,6 +37,18 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
+            #[cfg(all(
+                feature = "siri-preview",
+                debug_assertions,
+                target_os = "macos",
+                target_arch = "aarch64"
+            ))]
+            {
+                let _ = video_io::siri_status::OWNER.set(std::sync::Arc::downgrade(
+                    &app.state::<video_io::VideoIoState>().0,
+                ));
+                let _ = video_io::siri_status::APP.set(app.handle().clone());
+            }
             if let Some(main_window) = app.get_webview_window("main") {
                 main_window.set_title(&app.package_info().name)?;
             }

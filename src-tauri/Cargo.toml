@@ -11,6 +11,9 @@ edition = "2021"
 [profile.release.build-override]
 strip = "none"
 
+[features]
+siri-preview = []
+
 [lib]
 name = "ascii_vj_remix_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]

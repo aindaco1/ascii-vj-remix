@@ -123,6 +123,14 @@ pub struct Shared {
     started: AtomicBool,
 }
 pub struct VideoIoState(pub Arc<Shared>);
+#[cfg(all(
+    feature = "siri-preview",
+    debug_assertions,
+    target_os = "macos",
+    target_arch = "aarch64"
+))]
+#[path = "../../siri/status.rs"]
+pub(crate) mod siri_status;
 impl Default for VideoIoState {
     fn default() -> Self {
         Self(Arc::new(Shared {

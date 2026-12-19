@@ -824,3 +824,35 @@ Dev profile; use the isolated Dev identity and do not run it against production.
 Build/CI, installed local peers, physical LAN/device compatibility, 1080p60 soak,
 clean installs and updater hops are separate gates. See the exact current
 [release matrix and open gates](releases/RELEASE_1.3.0.md).
+
+## Optional Mac Siri fixture
+
+On Apple silicon with Xcode 27.3, prepare the normal desktop assets, including
+video I/O and FFmpeg. Set `PLATFORM` to a local Dust Wave Platform checkout
+containing the Mac intent tools. Run the following from the repository root.
+
+```sh
+cargo test --manifest-path src-tauri/Cargo.toml --locked --lib --features siri-preview siri_status
+node --test src-tauri/siri/Look.test.mjs
+./scripts/siri-preview.sh
+```
+
+The separate unsigned Debug bundle targets macOS 13. It declares three
+macOS 27.3 tools with local authentication. The status tool reads the current NDI and
+Syphon configuration without starting discovery, output or capture. An
+enabled setting does not establish that another app received frames. A
+missing or busy owner reports unavailable. Verify all four combinations
+with synthetic inputs. Keep licensing, device permissions and transport
+tests separate. Follow Platform's Mac development checks after signing
+nested code and the app with the reviewed entitlements. Use the normal
+Dev build for permission testing. Never distribute the Siri test bundle.
+
+With the pilot focused and a synthetic visual running, try “Save this look
+in ASCII VJ Remix.” Expect a new, dated visual preset in the pilot library.
+“Fade to the next preset in ASCII VJ Remix at 120 BPM” asks before starting
+an eight-beat transition (four seconds at that tempo). This uses the MIDI
+preset order, including wraparound, and the supplied 40–240 BPM tempo.
+It starts on confirmation and does not detect the beat or wait for a downbeat.
+The acknowledgement means the renderer started the transition. Inspect
+completion in the app. Both actions reject active transitions, autoplay
+playlists and randomization. No new input or output is started.
