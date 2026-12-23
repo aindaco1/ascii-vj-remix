@@ -824,3 +824,24 @@ Dev profile; use the isolated Dev identity and do not run it against production.
 Build/CI, installed local peers, physical LAN/device compatibility, 1080p60 soak,
 clean installs and updater hops are separate gates. See the exact current
 [release matrix and open gates](releases/RELEASE_1.3.0.md).
+
+## MusicNet audio response
+
+Use a local [MusicNet](https://zenodo.org/records/5120004) directory containing
+the original test_data and test_labels folders, or the train equivalents.
+Only the requested IDs are read. Set CHROMIUM_PATH if your installed browser
+is outside Playwright's cache. No audio or annotations belong in Git.
+
+```sh
+npm run benchmark:musicnet -- /Volumes/Audio/musicnet 2628 2556
+```
+
+This samples Web Audio in an offline Chromium context at 30 and 60 fps, using
+the app's analyser, smoothing and default Pulse Reactor modulation. Times are
+audio render quanta. It groups note starts within 50 ms of the preceding note
+and matches a brightness rise greater than 0.05 within 150 ms of an attack.
+Each rise is used once. Results include unmatched rises and up to ten slowest
+matches. Compare identical tracks, Chromium build and settings between changes.
+Many notes have no visible accent. A note label is neither a beat annotation
+nor evidence of a required flash. This measures parameter timing before drawing,
+excluding microphone, display and projector latency.
