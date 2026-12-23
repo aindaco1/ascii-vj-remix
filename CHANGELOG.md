@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.1] - 2026-12-23
+
+- Keep preview timing closer to Target FPS when display callbacks arrive a
+  fraction of a millisecond early. The camera mixer uses the same timing.
+- Reuse unchanged video frames for GPU uploads and native video sharing.
+  Effects and transitions keep running when playback pauses.
+
 ## [1.4.0] - 2026-12-16
 
 - Turn on **3D touch** under Space / Motion. Orbit, pan and zoom a grid of

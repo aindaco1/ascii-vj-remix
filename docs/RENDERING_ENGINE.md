@@ -201,7 +201,10 @@ uses one latest binary frame; it does not own the receiver. Accelerated transpor
 output reuses the existing native cell/glyph pipelines and canonical effective
 parameters. Canvas-owned presets send their finished pixels, including the
 outgoing transition layer. Local image/video/camera sources use the same source
-adapter; no second decoder is created for each transport.
+adapter. Adding a transport does not start another decoder. On accelerated
+paths the controller syncs visual parameters every tick and skips source
+readback and IPC for a frame it has already delivered. Reconfiguration
+invalidates that record. Canvas mirrors still send the finished composition.
 
 The finished RGBA texture feeds NDI readback, Syphon's retained GPU export slots
 and Pop Out. Maximum in-flight render/readback/export work is three frames;
@@ -338,12 +341,32 @@ unchanged.
 
 The main preview reuses the current media source after device loss or two consecutive frame submission failures. It tries one WebGPU rebuild, then WebGL2 or Canvas. During a live crossfade the surviving layer handles recovery. Backend preferences remain user-owned.
 
+### Preview timing and source frames
+
+WebGPU, WebGL2, both Canvas modes and the camera mixer use the same
+[frame loop](../renderers/shared/frame-loop.js). Each instance keeps its own
+deadline, allows 2 ms of timestamp jitter and draws once after a stall. A timer
+shares that deadline when the window stops receiving animation callbacks.
+Target FPS changes leave the media and audio clocks alone.
+
+Each new source image can supply an opaque `frameToken`. A consumer keeps the
+token only after its own successful upload or transfer. FFmpeg, native camera
+preview and live input replace it after writing their canvas. For browser video,
+`requestVideoFrameCallback` and media events invalidate the token. During a
+seek, on unsupported platforms or after 100 ms without an update during playback,
+consumers resume unconditional transfers. New renderers start with fresh textures.
+Effects, history and presentation advance independently of token changes.
+Canvas keeps one unprocessed pixel sample for a still or paused input.
+Changes to sampling dimensions, smoothing or mirroring invalidate it before
+the next draw. Playing video uses a consistent readback path on Canvas.
+
 ## WebGPU Renderer
 
 The WebGPU renderer is the primary quality target.
 
-Video sources use `importExternalTexture()` per frame. Image sources upload once
-with `copyExternalImageToTexture()` into a `texture_2d<f32>`.
+HTML video uses `importExternalTexture()` per render. Images upload once
+with `copyExternalImageToTexture()` into a `texture_2d<f32>`. Canvas-backed
+video sources refresh this texture when their pixels change.
 
 The renderer uses a two-stage GPU flow:
 
@@ -401,7 +424,7 @@ resources.
 
 The WebGL2 backend mirrors the WebGPU visual model as closely as practical:
 
-- video frames upload with `texImage2D()` per frame.
+- video frames upload with `texImage2D()` on a new or untracked source frame.
 - images upload once.
 - first pass samples one color per cell into a cell-color texture.
 - first-pass palette/dither math matches the shared contract.

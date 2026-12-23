@@ -218,12 +218,16 @@ async function checkPlaybackBoundaries(packets) {
     };
     for (const loop of [false, true]) for (let length = 1; length <= 6; length++) {
         const raw = await open(length, loop);
+        const seen = new Set();
         for (let frame = 0; frame < length; frame++) {
             await tick(raw, frame);
             check(pixel(raw) === frame, 'Wrong raw frame ' + frame + ' of ' + length);
+            check(raw.frameToken && !seen.has(raw.frameToken), 'Decoded frame reused a stale upload identity');
+            seen.add(raw.frameToken);
         }
         await tick(raw, length);
         check(raw.ended === !loop && pixel(raw) === (loop ? 0 : length - 1), 'Tail lost on EOF or loop');
+        check(seen.has(raw.frameToken) === !loop, 'Only fresh pixels should require another upload');
         raw.destroy();
     }
     const raw = await open(240);

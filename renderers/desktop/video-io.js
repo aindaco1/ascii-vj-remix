@@ -37,6 +37,7 @@ export class LiveVideoSource {
             this.sequence = frame.sequence;
             if (this.width !== frame.width || this.height !== frame.height) { this.width = this.canvas.width = frame.width; this.height = this.canvas.height = frame.height; }
             this.context.putImageData(new ImageData(frame.pixels, frame.width, frame.height), 0, 0);
+            this.frameToken = Symbol();
         } catch { this.controller.setStatus('Live input unavailable'); }
         finally { this.busy = false; }
     }
@@ -112,7 +113,8 @@ export class VideoIoController {
             this.generation = await invoke('configure_video_io', { config });
             for (const key of ['ndi', 'syphon']) document.getElementById(`video-io-${key}`).checked = this.config[key];
             localStorage.setItem(SETTINGS_KEY, JSON.stringify({ name: config.name, width: config.width, fps: config.fps }));
-            if (!this.active) { this.lastImage = null; this.setStatus('Sharing off'); }
+            this.lastFrame = null;
+            if (!this.active) this.setStatus('Sharing off');
         });
         return this.configQueue;
     }
@@ -141,14 +143,17 @@ export class VideoIoController {
         this.busy = true;
         try {
             const sourceKey = `${this.app.params.mediaType}:${this.app.params.mediaUrl}`;
-            if (sourceKey !== this.lastSource) { this.lastSource = sourceKey; this.config.sourceRevision++; await this.configure(); this.lastImage = null; }
+            if (sourceKey !== this.lastSource) { this.lastSource = sourceKey; this.config.sourceRevision++; await this.configure(); }
             const mirror = !['webgpu', 'webgl2'].includes(this.app.staticRuntime.getStats()?.backend);
-            if (mirror !== this.config.mirror) { this.config.mirror = mirror; this.lastImage = null; await this.configure(); }
+            if (mirror !== this.config.mirror) { this.config.mirror = mirror; await this.configure(); }
             await this.syncParams();
             if (!this.config.ndi && !this.config.syphon && !this.popout) return;
             if (this.config.input && !mirror) return;
-            const source = mirror ? this.app._activeRenderSurface() : this.app.staticRuntime.source?.canvas || this.app.staticRuntime.source?.element;
-            if (!mirror && this.app.staticRuntime.source?.isImage && this.lastImage === source) return;
+            const media = this.app.staticRuntime.source;
+            const source = mirror ? this.app._activeRenderSurface() : media?.canvas || media?.element;
+            // A mirror contains finished effects, even while the input is paused.
+            const frame = mirror ? null : media?.frameToken;
+            if (frame && frame === this.lastFrame) return;
             const sw = source?.videoWidth || source?.naturalWidth || source?.width || 0;
             const sh = source?.videoHeight || source?.naturalHeight || source?.height || 0;
             const scale = Math.min(1, 4096 / Math.max(sw, sh));
@@ -175,9 +180,10 @@ export class VideoIoController {
             const data = ctx.getImageData(0, 0, width, height).data;
             const bytes = new Uint8Array(40 + data.length), view = new DataView(bytes.buffer);
             bytes.set([65,86,73,79]); view.setUint32(4,1,true); view.setUint32(8,width,true); view.setUint32(12,height,true);
-            view.setUint32(24,mirror ? 1 : 0,true); view.setBigUint64(32,BigInt(this.generation),true); bytes.set(data,40);
+            const generation = this.generation;
+            view.setUint32(24,mirror ? 1 : 0,true); view.setBigUint64(32,BigInt(generation),true); bytes.set(data,40);
             await invoke('write_video_io_frame', bytes);
-            if (!mirror && this.app.staticRuntime.source?.isImage) this.lastImage = source;
+            if (generation === this.generation) this.lastFrame = frame;
         } catch { this.setStatus('Video frame unavailable'); }
         finally { this.busy = false; }
     }

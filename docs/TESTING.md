@@ -237,7 +237,9 @@ The static smoke covers capture source/device switching, live settings and
 effective-parameter ownership in steady versus transitioning Pop Out output,
 plus Custom labeling and reselection through the actual audio controls.
 `npm run test:renderer-resources` checks decoded-frame lifetime through GPU
-submission, failure cleanup and animation-loop recovery.
+submission, failure cleanup, animation-loop recovery, and pacing at simulated
+60, 90, 120 and 144 Hz. It also exercises video frame delivery, retries, seeks,
+missing callbacks and Canvas mirroring with a mock IPC receiver.
 
 `npm run smoke:video-playback` checks volume/mute/loop preservation across all
 built-in preset bases, both renderer families, older saved presets, WTF, and

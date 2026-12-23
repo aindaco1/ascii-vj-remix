@@ -1,3 +1,4 @@
+import { startFrameLoop } from './renderers/shared/frame-loop.js';
 import { canvasTouchGrid, projectCanvasCells } from './renderers/shared/touch-canvas.js';
 import { bindTouch, freezeTouch, touchEnabled } from './renderers/shared/touch.js';
 import { applyCanvasCoverage } from './renderers/shared/coverage.js';
@@ -3545,12 +3546,8 @@ class CameraMixer {
         this.activeSlots = [];
         this.params = { ...DEFAULT_PARAMS };
         this.outputStream = null;
-        this.raf = null;
         this.running = false;
-        this.lastFrame = 0;
-        this.lastRafAt = 0;
         this.frameCount = 0;
-        this.frameTimer = null;
         this.width = 640;
         this.height = 480;
         this.canvas.width = this.width;
@@ -3669,27 +3666,9 @@ class CameraMixer {
             this.outputStream = this.canvas.captureStream(Math.max(1, Math.round(this.params.cameraFps || DEFAULT_PARAMS.cameraFps)));
         }
         this.running = true;
-        this.lastRafAt = performance.now();
-        this._draw = this._draw.bind(this);
-        this.raf = requestAnimationFrame(this._draw);
-        const fallbackInterval = Math.max(8, Math.min(50, 1000 / Math.max(1, this.params.cameraFps || DEFAULT_PARAMS.cameraFps)));
-        this.frameTimer = setInterval(() => {
-            if (!this.running) return;
-            const now = performance.now();
-            const staleMs = Math.max(80, 2000 / Math.max(1, this.params.cameraFps || DEFAULT_PARAMS.cameraFps));
-            if (now - this.lastRafAt >= staleMs) this._draw(now, true);
-        }, fallbackInterval);
-    }
-
-    _draw(ts, fromTimer = false) {
-        if (!this.running) return;
-        if (!fromTimer) this.lastRafAt = performance.now();
-        const interval = 1000 / Math.max(1, this.params.cameraFps || DEFAULT_PARAMS.cameraFps);
-        if (!this.lastFrame || ts - this.lastFrame >= interval) {
-            this._renderFrame();
-            this.lastFrame = ts;
-        }
-        if (this.running && !fromTimer) this.raf = requestAnimationFrame(this._draw);
+        this.frameLoop = startFrameLoop(window,
+            () => 1000 / Math.max(1, this.params.cameraFps || DEFAULT_PARAMS.cameraFps),
+            () => this._renderFrame());
     }
 
     _renderFrame() {
@@ -3812,10 +3791,8 @@ class CameraMixer {
 
     destroy() {
         this.running = false;
-        if (this.raf) cancelAnimationFrame(this.raf);
-        this.raf = null;
-        if (this.frameTimer) clearInterval(this.frameTimer);
-        this.frameTimer = null;
+        this.frameLoop?.stop();
+        this.frameLoop = null;
         for (const slot of this.slots.values()) this._destroySlot(slot);
         this.slots.clear();
         this.activeSlots = [];
@@ -4042,6 +4019,7 @@ class TauriRawVideoSource {
             this.rgba[dst + 3] = alpha?.[dst / 4] ?? 255;
         }
         this.ctx.putImageData(this.imageData, 0, 0);
+        this.frameToken = Symbol();
     }
 }
 
@@ -4160,6 +4138,7 @@ class NativeOutputCameraPreviewSource {
         this.ctx.drawImage(bitmap, 0, 0, packet.width, packet.height);
         bitmap?.close?.();
 
+        this.frameToken = Symbol();
         this.version = packet.version;
         this.width = packet.width;
         this.height = packet.height;
@@ -4255,10 +4234,6 @@ class CanvasStaticRenderer {
         this.source = null;
         this.params = null;
         this.running = false;
-        this.raf = null;
-        this.frameTimer = null;
-        this.lastFrame = 0;
-        this.lastRafAt = 0;
         this.rows = 0;
         this.sampleWidth = 0;
         this.sampleHeight = 0;
@@ -4300,16 +4275,12 @@ class CanvasStaticRenderer {
             if (playback?.mutedFallback) this.params.muted = true;
         }
         this.running = true;
-        this.lastRafAt = this.window.performance?.now?.() ?? performance.now();
-        this._loop = this._loop.bind(this);
-        this.raf = this.window.requestAnimationFrame(this._loop);
-        const fallbackInterval = Math.max(8, Math.min(50, 1000 / Math.max(1, this.params.fps)));
-        this.frameTimer = this.window.setInterval(() => {
-            if (!this.running) return;
-            const now = this.window.performance?.now?.() ?? performance.now();
-            const staleMs = Math.max(80, 2000 / Math.max(1, this.params.fps));
-            if (now - this.lastRafAt >= staleMs) this._loop(now, true);
-        }, fallbackInterval);
+        this.frameLoop = startFrameLoop(this.window, () => 1000 / Math.max(1, this.params.fps), ts => {
+            const beforeFrame = this.frameCount;
+            const text = this.renderFrame(Boolean(this.finishTextCopy) && nativeOutputGlyphMode(this.params));
+            this.finishTextCopy?.(text);
+            if (this.frameCount !== beforeFrame) this._recordFrame(ts);
+        });
     }
 
     updateParams(params) {
@@ -4368,6 +4339,7 @@ class CanvasStaticRenderer {
         this.sampleHeight = Math.max(this.rows, Math.round(sh * sampleScale));
         this.offscreen.width = this.sampleWidth;
         this.offscreen.height = this.sampleHeight;
+        this.sourceSample = null;
     }
 
     // Collect only the next scheduled paint. Avoid advancing feedback/jitter or
@@ -4381,20 +4353,6 @@ class CanvasStaticRenderer {
                 resolve(text);
             };
         });
-    }
-
-    _loop(ts, fromTimer = false) {
-        if (!this.running) return;
-        if (!fromTimer) this.lastRafAt = this.window.performance?.now?.() ?? performance.now();
-        const interval = 1000 / Math.max(1, this.params.fps);
-        if (ts - this.lastFrame >= interval) {
-            const beforeFrame = this.frameCount;
-            const text = this.renderFrame(Boolean(this.finishTextCopy) && nativeOutputGlyphMode(this.params));
-            this.finishTextCopy?.(text);
-            if (this.frameCount !== beforeFrame) this._recordFrame(ts);
-            this.lastFrame = ts;
-        }
-        if (!fromTimer) this.raf = this.window.requestAnimationFrame(this._loop);
     }
 
     _recordFrame(ts) {
@@ -4411,18 +4369,21 @@ class CanvasStaticRenderer {
         }
     }
 
-    renderFrame(copyText = false) {
-        if (this.readbackBlocked) return;
-        const sourceEl = this.source.canvas || this.source.element;
-        if (!sourceEl) return;
-        if (this.source.isDynamicDimensions && (this.lastSourceWidth !== this.source.width || this.lastSourceHeight !== this.source.height)) { this.lastSourceWidth = this.source.width; this.lastSourceHeight = this.source.height; this._configureCanvas(); }
-        const cols = this.params.cols;
-        const sampleWidth = Math.max(cols, this.sampleWidth || cols);
-        const sampleHeight = Math.max(this.rows, this.sampleHeight || this.rows);
+    _sampleSource(sourceEl, sampleWidth, sampleHeight) {
+        // Alternating cheap cached draws with synchronous video readbacks can
+        // make motion uneven. Keep active Canvas video on a consistent path.
+        const playing = this.source.isVideo && !this.source.paused && !this.source.element?.paused;
+        const frame = playing ? null : this.source.frameToken;
+        const smoothing = Boolean(this.params.smoothing);
+        const mirror = shouldRendererMirrorCamera(this.params);
+        const cached = this.sourceSample;
+        if (frame && cached?.frame === frame && cached.smoothing === smoothing && cached.mirror === mirror) {
+            return cached.data;
+        }
         try {
             this.offctx.clearRect(0, 0, sampleWidth, sampleHeight);
-            this.offctx.imageSmoothingEnabled = Boolean(this.params.smoothing);
-            if (shouldRendererMirrorCamera(this.params)) {
+            this.offctx.imageSmoothingEnabled = smoothing;
+            if (mirror) {
                 this.offctx.save();
                 this.offctx.translate(sampleWidth, 0);
                 this.offctx.scale(-1, 1);
@@ -4446,7 +4407,20 @@ class CanvasStaticRenderer {
             }
         );
         if (!img) return;
-        const data = img.data;
+        this.sourceSample = frame ? { frame, smoothing, mirror, data: img.data } : null;
+        return img.data;
+    }
+
+    renderFrame(copyText = false) {
+        if (this.readbackBlocked) return;
+        const sourceEl = this.source.canvas || this.source.element;
+        if (!sourceEl) return;
+        if (this.source.isDynamicDimensions && (this.lastSourceWidth !== this.source.width || this.lastSourceHeight !== this.source.height)) { this.lastSourceWidth = this.source.width; this.lastSourceHeight = this.source.height; this._configureCanvas(); }
+        const cols = this.params.cols;
+        const sampleWidth = Math.max(cols, this.sampleWidth || cols);
+        const sampleHeight = Math.max(this.rows, this.sampleHeight || this.rows);
+        const data = this._sampleSource(sourceEl, sampleWidth, sampleHeight);
+        if (!data) return;
         fillPaletteDisplay(this.paletteDisplay, paletteById(this.params.paletteId), this.params);
         const ctx = this.ctx;
         const time = this.frameCount / Math.max(1, this.params.fps || DEFAULT_PARAMS.fps);
@@ -4538,11 +4512,10 @@ class CanvasStaticRenderer {
     destroy() {
         this.running = false;
         this.finishTextCopy?.();
-        if (this.raf) this.window.cancelAnimationFrame(this.raf);
-        if (this.frameTimer) this.window.clearInterval(this.frameTimer);
+        this.frameLoop?.stop();
+        this.frameLoop = null;
+        this.sourceSample = null;
         if (this.ownsSource) this.source?.destroy?.();
-        this.raf = null;
-        this.frameTimer = null;
         this.targetElement.innerHTML = '';
     }
 }
@@ -7809,7 +7782,7 @@ class RendererLabApp {
                 rendererRunning: Boolean(renderer?.running),
                 documentVisible: document.visibilityState === 'visible',
                 documentFocused: document.hasFocus(),
-                rendererAnimationId: Number(renderer?.animationId || renderer?.raf || 0),
+                rendererAnimationId: Number(renderer?.frameLoop?.animationId || 0),
                 videoReadyState: this.staticRuntime.source?.isTauriRawVideo && this.staticRuntime.source.ready
                     ? HTMLMediaElement.HAVE_CURRENT_DATA : Number(this.staticRuntime.source?.element?.readyState ?? -1),
                 videoPaused: Boolean(this.staticRuntime.source?.paused ?? this.staticRuntime.source?.element?.paused),

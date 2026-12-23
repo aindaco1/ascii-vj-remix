@@ -27,6 +27,26 @@ try {
             let r,attachment;
             if(backend==='canvas2d'){
                 app.loadStaticSource=async()=>source;app.params={...params,backend};await app.start();r=app.staticRuntime.renderer;r.renderFrame?.();r._renderFrame?.();
+                const sample = r.offctx.getImageData.bind(r.offctx);
+                let reads = 0;
+                r.offctx.getImageData = (...args) => { reads++; return sample(...args); };
+                source.frameToken = Symbol();
+                r.renderFrame();
+                r.renderFrame();
+                if (reads !== 1) throw Error('Duplicated input readback');
+                r.updateParams({...app.params, smoothing: !app.params.smoothing});
+                r.renderFrame();
+                source.frameToken = Symbol();
+                r.renderFrame();
+                if (reads !== 3) throw Error('Stale source pixels after sampling or frame change');
+                Object.assign(source, {isImage:false, isVideo:true, paused:false});
+                r.renderFrame();
+                r.renderFrame();
+                if (reads !== 5) throw Error('Playing Canvas video skipped a source read');
+                source.paused = true;
+                r.renderFrame();
+                r.renderFrame();
+                if (reads !== 6) throw Error('Paused Canvas source read was repeated');
             }else{
                 const target=document.createElement('div');document.body.appendChild(target);
                 r=await createRenderer({...params,source,targetElement:target,preferredBackend:backend});

@@ -93,6 +93,42 @@ async function loadMediaSource(url, options = {}) {
     }
 }
 
+// New identity per decoded frame, shared by every consumer of this element.
+// Only arm a callback when someone needs a reusable texture or IPC packet.
+// A missing or suspended callback must never freeze an active source.
+function videoFrames(video) {
+    let token = Symbol();
+    let callback;
+    let updatedAt = -Infinity;
+    const invalidate = () => {
+        token = Symbol();
+        updatedAt = performance.now();
+    };
+    const events = ['loadeddata', 'seeked', 'resize', 'pause', 'ended'];
+    for (const event of events) video.addEventListener(event, invalidate);
+
+    return {
+        current() {
+            if (typeof video.requestVideoFrameCallback !== 'function' ||
+                video.seeking || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return null;
+            if (callback == null) {
+                try {
+                    callback = video.requestVideoFrameCallback(() => {
+                        callback = null;
+                        invalidate();
+                    });
+                } catch { return null; }
+            }
+            if (!video.paused && performance.now() - updatedAt > 100) return null;
+            return token;
+        },
+        destroy() {
+            if (callback != null) video.cancelVideoFrameCallback?.(callback);
+            for (const event of events) video.removeEventListener(event, invalidate);
+        }
+    };
+}
+
 async function loadCameraSource(stream, options = {}) {
     if (!stream) throw new Error('Camera stream is not available');
 
@@ -161,6 +197,7 @@ async function loadCameraSource(stream, options = {}) {
 
     const sourceType = options.sourceType || 'camera';
 
+    const frames = videoFrames(video);
     return {
         type: sourceType,
         element: video,
@@ -174,9 +211,11 @@ async function loadCameraSource(stream, options = {}) {
         isCameraMix: sourceType === 'camera-mix',
         stream,
 
+        get frameToken() { return frames.current(); },
         play() { return video.play(); },
         pause() { video.pause(); },
         destroy() {
+            frames.destroy();
             video.pause();
             video.srcObject = null;
             video.remove();
@@ -243,6 +282,7 @@ async function loadVideoSource(url, options = {}) {
         video.load();
     });
 
+    const frames = videoFrames(video);
     return {
         type: 'video',
         element: video,
@@ -253,9 +293,11 @@ async function loadVideoSource(url, options = {}) {
         isVideo: true,
         isImage: false,
 
+        get frameToken() { return frames.current(); },
         play() { return video.play(); },
         pause() { video.pause(); },
         destroy() {
+            frames.destroy();
             video.pause();
             video.remove();
         }
@@ -301,6 +343,7 @@ function makeImageResult(img, canvas, width, height) {
         ready: true,
         isVideo: false,
         isImage: true,
+        frameToken: Symbol(),
 
         play() { /* no-op for images */ },
         pause() { /* no-op for images */ },

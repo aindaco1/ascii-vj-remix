@@ -8,7 +8,11 @@ The app is built for VJ-style experimentation: pick a source, choose a preset,
 push the renderer hard, pop the output onto another display, and keep tuning
 the look live while the media keeps running.
 
-[Version 1.4.0](docs/releases/RELEASE_1.4.0.md) adds
+[Version 1.4.1](docs/releases/RELEASE_1.4.1.md) improves preview frame
+pacing and cuts duplicate video transfers. See the
+[desktop benchmarks](docs/performance/tauri-frame-pacing-m1-max.md).
+
+[Version 1.4.0](docs/releases/RELEASE_1.4.0.md) added
 [interactive 3D cells](docs/USER_GUIDE.md#interactive-3d-cells), Copy as ASCII
 text, playback controls and smoother clip endings. The
 [YouTube queue](docs/USER_GUIDE.md#youtube-queue) accepts video, playlist
