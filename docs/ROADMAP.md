@@ -108,13 +108,25 @@ physical privacy-grant and transport behavior after updating remain follow-ups.
 
 ## Renderer Consistency and Performance
 
-- Unify native Pop Out timing across macOS, Windows and Linux. Schedule
-  presentation independently of file decoding so a 24 fps clip, still image
-  or paused video can respond to controls, audio and transitions at the
-  requested display rate. Reuse the latest frame, skip missed deadlines and
-  preserve playback timing, seeks, loops and the software fallback. Compare
-  frame times, input latency and CPU/GPU load on 60 Hz displays and lower-end
-  machines against the [desktop measurements](performance/tauri-frame-pacing-m1-max.md).
+### Unify native output clocks across platforms
+
+Make Pop Out respond to controls, audio and transitions at the display rate
+on macOS, Windows and Linux. On a 60 Hz display, a fade should update up to
+60 times per second over a 24 fps clip, a paused frame or a still image.
+
+1. **Before changing the clocks**, benchmark the optimized Tauri desktop app
+   on each platform. Include lower-end hardware and measure the preview both
+   alone and with Pop Out open.
+2. Give native file output a common presentation schedule independent of
+   decoding. Reuse the latest frame, skip missed deadlines and preserve
+   playback speed, audio sync, seeking, looping and software fallback.
+3. **After the change**, repeat the [desktop benchmark](PERFORMANCE.md#native-output-clock-benchmark)
+   on the same machines. Publish paired results for frame pacing, control
+   latency and CPU/GPU load. Check that smoother effects preserve source
+   frames, visual quality and compatibility on every platform.
+
+### Other renderer work
+
 - Define a renderer parameter schema shared by UI controls, presets, audio,
   WTF, MIDI, browser renderers, stream renderers, and native output.
 - Reduce remaining duplicated color and quantization behavior across WebGPU,
@@ -122,10 +134,7 @@ physical privacy-grant and transport behavior after updating remain follow-ups.
 - Add golden-output or bounded visual tests for representative presets.
 - Add a persistent in-canvas fallback indicator beyond the current Stats
   Overlay and bounded Reports diagnostics.
-- Add repeatable optimized-build benchmarks for main preview and Pop Out.
 - Add synthetic timestamped camera-latency and audio-response tests.
-- Compare source timestamps, preview submissions, actual Pop Out presentation,
-  dropped frames and upload skips across platforms. Count parameter changes separately.
 - Repeat the 0.9.11 1080p/audio/native-output workload on the Apple M1/16 GB
   reference floor and a comparable physical Windows integrated-GPU machine;
   retain automated Windows/Linux build and renderer smokes between physical

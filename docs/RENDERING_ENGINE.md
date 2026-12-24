@@ -518,8 +518,8 @@ This avoids black frames during preset transitions.
 
 When native Pop Out is active, the controller arms one transition contract
 containing the old and new canonical params, transition kind, duration, and a
-shared Unix-clock start time. The primary view and native display link then
-derive progress independently from that same timestamp. Numeric transitions
+shared Unix-clock start time. The primary view and native presenter each
+derive progress from that timestamp at their own frame rate. Numeric transitions
 use the shared easing function; structural renderer-family transitions render
 both native states and composite them with the same outgoing-opacity curve as
 the layered primary view. Animation-frame IPC updates are suppressed until the
@@ -665,11 +665,19 @@ The native GPU surface prefers non-sRGB `Bgra8Unorm` or `Rgba8Unorm`, matching
 the browser canvas encoding expected by the shared color math. Platform-reported
 sRGB formats remain a last-resort fallback when no unorm surface is available.
 
-On the macOS display-link path, the decoded source-frame version is passed to
-the presenter. When that version and the frame dimensions have not changed, the
-presenter reuses the existing source texture while still encoding/presenting
-with the latest visual and audio-reactive params. Unversioned fallback callers
-retain unconditional uploads. Logs expose source upload and skip counters.
+The [native output module](../src-tauri/src/native_output.rs) currently
+schedules file-backed Pop Out differently by platform.
+
+| Platform | What triggers a draw |
+| --- | --- |
+| macOS | A display-link callback, subject to a presentation target clamped to 60–120 fps. Decoding runs separately. |
+| Windows and Linux | The render loop uses the video source interval, or 24 fps for a still image. Pausing holds the last frame at the same draw interval. |
+
+On macOS the presenter reuses the source texture while the decoded frame
+version and dimensions stay unchanged. Each draw still applies current visual
+and audio parameters. Unversioned callers upload on every draw. The macOS
+logs count uploads and skips. See the [Roadmap](ROADMAP.md#unify-native-output-clocks-across-platforms)
+for the proposed common presentation schedule.
 
 For single-camera output, AVFoundation on macOS, Media Foundation on Windows,
 and the bundled local FFmpeg V4L2 input on Linux capture frames directly for the

@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.4.1] - 2026-12-23
+## [1.4.1] - 2026-12-24
 
 - Keep preview timing closer to Target FPS when display callbacks arrive a
   fraction of a millisecond early. The camera mixer uses the same timing.

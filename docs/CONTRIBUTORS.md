@@ -190,6 +190,10 @@ The [Testing quick reference](TESTING.md#quick-reference) owns validation
 commands; its [recommended check sets](TESTING.md#recommended-check-sets)
 explain which to run for a change.
 
+For native timing work, collect a [desktop benchmark](PERFORMANCE.md#native-output-clock-benchmark)
+before changing the code. The optional [MusicNet benchmark](TESTING.md#musicnet-audio-response)
+checks audio modulation separately using local recordings and labels.
+
 Same-repository pull requests also package updater-disabled development
 artifacts after the platform's desktop gate passes. The unsigned `ASCII VJ
 Remix Dev` Windows installer is built in release mode, verifies the graphical

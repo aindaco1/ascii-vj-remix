@@ -18,8 +18,9 @@ Start with the [install guide](../README.md#install-guide) and
 - [YouTube queue](#youtube-queue) in desktop releases.
 - MKV selection support in the desktop file picker. If the platform webview
   cannot decode the built-in demo or a selected video, the desktop app retries
-  it through the bundled FFmpeg path. Target FPS controls rendering speed.
-  The clip runs on its own clock. With Loop off the last frame stays visible.
+  it through the bundled FFmpeg path. Target FPS sets the preview rate.
+  Video and audio keep their playback speed. With Loop off the last frame
+  stays visible.
 - Local webcam/camera input.
 - Multiple simultaneous cameras when the operating system and desktop runtime
   allow it.
@@ -304,8 +305,10 @@ They do not include those artists' images or authored scene animations.
   aspect ratio leaves margins above and below or on the sides. Video audio
   plays once from the main window.
 - The main control window remains visible and interactive.
-- The desktop output window is native, not a second heavyweight duplicated UI
-  surface.
+- Pop Out draws in a native window. On macOS, effects can update between
+  video frames as the display refreshes. On Windows and Linux, effects on
+  local files follow the video's frame rate or 24 fps for still images.
+  A fade on a 24 fps clip can look smoother in a 60 fps preview than in Pop Out.
 - Output display selection is persisted when Tauri can enumerate displays.
 - Single-camera output uses platform-native capture: AVFoundation on macOS,
   Media Foundation on Windows, and V4L2 through the bundled local FFmpeg
@@ -639,9 +642,11 @@ preset/backend state and recent renderer events, never selected media or an
 unrestricted log file. Canvas2D can still be selected manually while the GPU
 path is diagnosed.
 
-### Pop Out is slow
+### Pop Out is slow or fails to open
 
-- Lower columns or FPS.
+- On macOS, make sure a display is awake, then reopen Pop Out.
+- Lower the column count to reduce rendering work. Lowering Target FPS can
+  also ease the load from the preview.
 - Close other GPU-heavy apps.
 - Use AC power on laptops.
 - Try a direct external display connection instead of a wireless display.

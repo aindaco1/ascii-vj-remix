@@ -7,7 +7,7 @@ The preview and camera mixer share a frame scheduler that tolerates early
 display callbacks and skips missed deadlines. Where possible, the renderer
 and native video bridge reuse unchanged source pixels. Controls, transitions
 and audio effects can still update between video frames. Native Pop Out
-clock changes are on the [Roadmap](../ROADMAP.md#renderer-consistency-and-performance).
+clock changes are on the [Roadmap](../ROADMAP.md#unify-native-output-clocks-across-platforms).
 
 ## MusicNet benchmark
 

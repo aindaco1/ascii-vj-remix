@@ -41,11 +41,16 @@ For desktop packaging or permissions work, also inspect:
 For renderer or Pop Out work, also inspect:
 
 - [Main app controller](../app.js)
+- [Shared preview and camera mixer frame loop](../renderers/shared/frame-loop.js)
 - [GPU renderer directory](../renderers/gpu/)
 - [Desktop adapter](../renderers/desktop/tauri-adapter.js)
 - [Native output module](../src-tauri/src/native_output.rs)
 - [Native output GPU presenter](../src-tauri/src/native_output/gpu.rs)
 - [Native camera module](../src-tauri/src/native_output/native_camera.rs)
+
+Before changing native output timing, capture the
+[optimized desktop baseline](PERFORMANCE.md#native-output-clock-benchmark)
+on the machines that will run the comparison.
 
 ## Project Identity
 

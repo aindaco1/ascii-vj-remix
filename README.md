@@ -10,7 +10,9 @@ the look live while the media keeps running.
 
 [Version 1.4.1](docs/releases/RELEASE_1.4.1.md) improves preview frame
 pacing and cuts duplicate video transfers. See the
-[desktop benchmarks](docs/performance/tauri-frame-pacing-m1-max.md).
+[M1 Max desktop results](docs/performance/tauri-frame-pacing-m1-max.md).
+[Unifying native Pop Out timing across platforms](docs/ROADMAP.md#unify-native-output-clocks-across-platforms)
+is planned.
 
 [Version 1.4.0](docs/releases/RELEASE_1.4.0.md) added
 [interactive 3D cells](docs/USER_GUIDE.md#interactive-3d-cells), Copy as ASCII
@@ -163,6 +165,8 @@ and [troubleshooting](docs/USER_GUIDE.md#troubleshooting).
 Development instructions live in [docs/CONTRIBUTORS.md](docs/CONTRIBUTORS.md).
 Testing expectations live in [docs/TESTING.md](docs/TESTING.md), and renderer
 performance guidance lives in [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+The optional [MusicNet benchmark](docs/TESTING.md#musicnet-audio-response)
+uses local recordings to measure how quickly brightness responds to notes.
 
 The short version:
 

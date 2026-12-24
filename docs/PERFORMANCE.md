@@ -91,12 +91,47 @@ Rules:
 
 ### Preview pacing and source transfers
 
-Measure preview intervals, native presentation and fresh source frames
-separately. A higher render count can hide uneven intervals or repeated
-source images. The [Tauri desktop comparison](performance/tauri-frame-pacing-m1-max.md)
-includes both transfer counts and frame timing, plus the Canvas readback
-tradeoff. See [preview timing and source frames](RENDERING_ENGINE.md#preview-timing-and-source-frames)
-for the runtime policy.
+The [1.4.1 desktop comparison](performance/tauri-frame-pacing-m1-max.md)
+measured the [preview scheduler and source reuse](RENDERING_ENGINE.md#preview-timing-and-source-frames)
+on one M1 Max. At a 60 fps target, WebGPU preview alone rose from 40.5 to
+59.2 fps. Native Pop Out stayed at 60 presents/s. Local sharing transferred
+44.7% fewer bytes, with 23.2 versus 22.7 changed images/s in short trials.
+Those results leave lower-end hardware and other platforms unmeasured.
+
+## Native output clock benchmark
+
+For the [planned Pop Out clock change](ROADMAP.md#unify-native-output-clocks-across-platforms),
+benchmark the actual optimized Tauri desktop app **before** implementation
+and repeat **after** on each physical macOS, Windows and Linux machine.
+Include an M1 with 16 GB and lower-end PCs with integrated graphics.
+
+1. Record both commits, OS, CPU, GPU, driver, power mode and display setup.
+   Use the same build profile, instrumentation, active backend, preset, grid,
+   output resolution and 60 Hz display for each pair. Keep both windows
+   visible during Pop Out runs. Repeat on an external display where available.
+2. Loop the [1080p24 test clip](../media/point-click-test-30s.mp4). Measure preview alone,
+   then with Pop Out, then with fixed control changes, preset fades and
+   repeatable audio modulation. Use equal warm-ups and at least three
+   30-second samples per phase per build, alternating builds.
+3. Repeat the controls and fades on paused video and a still. Check seeking,
+   looping, audio sync and reopening Pop Out. Compare matching frames for
+   glyph detail, color and alpha, and exercise the software fallback.
+
+Publish paired results per machine and phase in [performance/](performance/).
+Use individual frame timestamps to calculate intervals. The UI smoke's
+500 ms FPS samples are too coarse for this.
+Report median, p95 and p99 intervals separately for preview submissions and
+successful native presents. Track source timestamps, dropped frames, missed
+deadlines, parameter changes, uploads and skipped uploads separately. Record
+CPU/GPU load and the time from a control change to the first native present
+that reflects it. Measuring physical display latency requires a separate
+sensor or camera.
+
+Look for steadier output and faster response without slowing the preview,
+losing source frames or reducing quality. Investigate increased load on
+lower-end machines. Flag missing measurements explicitly. The
+[desktop smoke tests](TESTING.md#native-output-or-pop-out-changes) cover
+only part of this protocol.
 
 ## Interactive 3D checks
 
@@ -313,13 +348,14 @@ Rules:
 - Avoid blocking the main UI while the output window presents.
 - Arm preset transitions once with a shared timestamp. Do not serialize one
   request/response parameter update per animation frame while a native tween or
-  crossfade can advance on the display link.
+  crossfade can advance in the native render loop.
 - Keep the native surface at minimum supported frame latency so swapchain
   buffering does not add avoidable main-to-output delay.
 - Prefer a non-sRGB native surface format so the shared byte-space renderer
   color math is not transformed a second time by the swapchain.
-- Upload source textures on source-frame version changes rather than display
-  refresh; unversioned fallback callers must continue to upload.
+- Reuse textures when the source version and dimensions are unchanged.
+  Unversioned callers must continue to upload. See the
+  [platform timing differences](RENDERING_ENGINE.md#native-output-renderer).
 - Keep counters/logs available for frame acquisition, presentation, param
   version, source version, and pacing regressions.
 
@@ -393,6 +429,8 @@ versus 33.33 ms previously; falling to 10% takes 66.67 ms versus 150 ms at the
 default smoothing. These are software model results, excluding device, driver,
 IPC, render scheduling and display latency. For actual capture timing under
 render load, use the native-input probe in [Testing](TESTING.md#audio-response).
+The optional [MusicNet benchmark](TESTING.md#musicnet-audio-response) measures
+the delay from a note onset to a brightness change offline, before drawing.
 
 Rules:
 
@@ -475,13 +513,14 @@ npm run test:native-output-log
 npm run bench:density
 ```
 
-`smoke:ui-perf` starts from canonical defaults and uses two fixed,
+On macOS, `smoke:ui-perf` starts from canonical defaults and uses two fixed,
 non-structural numeric transition targets. It records average, P10, P50, and
 minimum preview FPS plus native output rates and the renderer backends actually
 visited, requested palette/dither/charset, renderer replacements, frame resets,
 and a post-run primary-canvas pixel signal. A renderer with advancing frames
-but an empty canvas fails the smoke. To compare an exact installed or archived
-application bundle:
+but an empty canvas fails the smoke. Select an optimized Dev build outside
+the installation directory. The launcher quits running Dev instances and
+replaces the Dev copy in `~/Applications` by default.
 
 ```bash
 ASCILINE_SOURCE_APP="/absolute/path/ASCII VJ Remix Dev.app" \
@@ -510,7 +549,7 @@ ASCILINE_DENSITY_BENCH_COLUMNS=640 \
 npm run bench:density
 ```
 
-Native display-link logs include `sourceUploads` and `sourceUploadSkips`. For a
+macOS display-link logs include `sourceUploads` and `sourceUploadSkips`. For a
 24 FPS video on a 60 Hz output, the expected healthy shape is about 24 uploads
 and 36 skips per second while presentation remains near 60 FPS.
 

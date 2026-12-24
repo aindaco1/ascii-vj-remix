@@ -32,6 +32,7 @@ npm run test:frame-prep          # Rust/JS frame-prep parity
 npm run test:decode-resize       # Decode/resize parity checks
 npm run check:media              # Media pipeline checks
 npm run test:render-math         # Shared renderer math vectors
+npm run test:renderer-resources  # Frame pacing, uploads and resource lifetime
 npm run test:canvas-readback     # Contained success and blocked Canvas2D readback
 npm run test:renderer-fallback   # GPU-to-Canvas fallback and bounded diagnostics
 npm run test:preset-playlists    # Playlist schema, bounds, reorder, loop selection
@@ -50,8 +51,8 @@ npm run bundle:test:linux        # Linux release-profile dev AppImage/deb/rpm
 npm run bundle:release           # Release gate, release build, bundle check
 npm run check:windows-authenticode # Inactive signed-Windows path signature check
 npm run check:windows-gui        # Require the release EXE GUI subsystem
-npm run smoke:native-output      # Native output performance helper
-npm run smoke:ui-perf            # UI performance helper
+npm run smoke:native-output      # Native GPU presentation, controls and reopen
+npm run smoke:ui-perf            # Optimized macOS Dev preview and Pop Out
 npm run smoke:primary-presets    # Installed WebKit primary-view preset sweep
 npm run bench:density            # Optimized density/feature comparison reports
 npm run smoke:release-install    # Release artifact install/updater smoke
@@ -236,10 +237,10 @@ They cover preset tuning reset and audio edits during native transition arming.
 The static smoke covers capture source/device switching, live settings and
 effective-parameter ownership in steady versus transitioning Pop Out output,
 plus Custom labeling and reselection through the actual audio controls.
-`npm run test:renderer-resources` checks decoded-frame lifetime through GPU
-submission, failure cleanup, animation-loop recovery, and pacing at simulated
-60, 90, 120 and 144 Hz. It also exercises video frame delivery, retries, seeks,
-missing callbacks and Canvas mirroring with a mock IPC receiver.
+
+For an offline comparison using annotated recordings, run the optional
+[MusicNet benchmark](#musicnet-audio-response). Its timing ends at the
+brightness parameter, before preview or Pop Out presentation.
 
 `npm run smoke:video-playback` checks volume/mute/loop preservation across all
 built-in preset bases, both renderer families, older saved presets, WTF, and
@@ -313,9 +314,15 @@ system-audio capture and Windows/Linux hardware remain separate manual checks.
 
 ### Renderer Backend Changes
 
+`npm run test:renderer-resources` checks decoded-frame lifetime through GPU
+submission, failure cleanup, animation-loop recovery, and pacing at simulated
+60, 90, 120 and 144 Hz. It also exercises video frame delivery, retries, seeks,
+missing callbacks and Canvas mirroring with a mock IPC receiver.
+
 ```bash
 npm run build
 npm run test:render-math
+npm run test:renderer-resources
 npm run test:renderer-fallback
 npm run check:glyph-atlas
 npm run smoke:static
@@ -336,6 +343,10 @@ is not captured by these synthetic fixtures.
 
 ### Native Output or Pop Out Changes
 
+For clock or pacing changes, collect the [desktop baseline](PERFORMANCE.md#native-output-clock-benchmark)
+before editing the renderer and repeat on the same hardware afterward.
+Compare each platform against its own [current file output behavior](RENDERING_ENGINE.md#native-output-renderer).
+
 `smoke:native-output` requires a real GPU presentation, applies live params and
 palette cycling, closes through the normal window watcher, and requires another
 presentation after reopening. Its report separates command response from first
@@ -354,19 +365,10 @@ npm run test:native-output-log
 npm run test:rust
 ```
 
-Use an optimized app build before making performance conclusions.
-The UI performance smoke starts from canonical visual defaults, uses fixed
-non-structural numeric transitions, records each backend visited, and rejects a
-primary canvas with no visible pixel signal even when its FPS counter advances.
-Set `ASCILINE_UI_PERF_SMOKE_STRUCTURAL=1` to alternate glyph and solid renderer
-families and exercise the shared-clock native crossfade path.
-Select an exact bundle and a longer sample with:
-
-```bash
-ASCILINE_SOURCE_APP="/absolute/path/ASCII VJ Remix.app" \
-ASCILINE_UI_PERF_SMOKE_DURATION_MS=30000 \
-npm run smoke:ui-perf
-```
+On macOS, follow the [optimized Dev bundle instructions](PERFORMANCE.md#validation-commands)
+for `npm run smoke:ui-perf`. Run the default numeric transitions and repeat
+with `ASCILINE_UI_PERF_SMOKE_STRUCTURAL=1` for crossfades between renderer
+families. Check the reported backend and visible canvas signal in both runs.
 
 For primary preset changes, `npm run smoke:primary-presets` is the installed
 Apple WebKit acceptance gate. The Chromium `smoke:static` matrix remains useful
@@ -374,9 +376,6 @@ but does not substitute for this desktop sweep. The signal sampler retains a
 960x540 ceiling so sparse one-pixel Unicode masks are evaluated before a small
 thumbnail can average them into the background.
 
-Native log analysis reports both source upload and upload-skip rates. A healthy
-24 FPS source on a 60 Hz display uploads near source rate and skips
-the duplicate display ticks while presentation remains near refresh rate.
 For glyph-mode changes, include traditional ASCII, Braille, CJK/Kana, Hangul,
 and a mixed typed ramp in main/Pop Out checks. Confirm atlas pages load only for
 the active ramp, unsupported scalars are reported, and Character Set/Font
@@ -830,9 +829,11 @@ clean installs and updater hops are separate gates. See the exact current
 ## MusicNet audio response
 
 Use a local [MusicNet](https://zenodo.org/records/5120004) directory containing
-the original test_data and test_labels folders, or the train equivalents.
-Only the requested IDs are read. Set CHROMIUM_PATH if your installed browser
-is outside Playwright's cache. No audio or annotations belong in Git.
+the original `test_data` and `test_labels` folders, or the train equivalents.
+Replace the path and IDs below with local WAV and CSV pairs. Set
+`CHROMIUM_PATH` if your installed browser is outside Playwright's cache.
+The command reads only the requested IDs. Keep the dataset out of Git and
+desktop packages.
 
 ```sh
 npm run benchmark:musicnet -- /Volumes/Audio/musicnet 2628 2556

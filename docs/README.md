@@ -12,7 +12,7 @@ release records and benchmark evidence.
 | [UC-33e and mioXC MIDI](MIDI_UC33E.md) | Experimental hardware connection, mapping, MIDI Learn, and SysEx procedures. |
 | [ascii.today Character Presets](ASCII_TODAY_PRESETS.md) | Included ramps, source credits, and the preset-pack contract. |
 | [Changelog](../CHANGELOG.md) | Released and unreleased changes. |
-| [Roadmap](ROADMAP.md) | Prospective work and deferred validation. |
+| [Roadmap](ROADMAP.md) | Prospective work, including [native output clocks across platforms](ROADMAP.md#unify-native-output-clocks-across-platforms). |
 | [Paid distribution review](proposals/paid-distribution-review.md) | Draft use restrictions, publisher eligibility, and source/artifact findings; not published customer terms. |
 
 ## Development and Architecture
@@ -29,19 +29,22 @@ release records and benchmark evidence.
 
 | Guide | Purpose |
 | --- | --- |
-| [Testing](TESTING.md) | Validation commands, check selection, manual checks, hardware coverage, and known gaps. |
+| [Testing](TESTING.md) | Check selection, hardware coverage, known gaps and the optional [MusicNet benchmark](TESTING.md#musicnet-audio-response). |
 | [Linux VM QA](LINUX_VM_QA.md) | VM setup, package retrieval, and virtual-platform acceptance. |
-| [Performance](PERFORMANCE.md) | Performance contracts, measured behavior, benchmarks, and regression signals. |
+| [Performance](PERFORMANCE.md) | Performance targets, regression signals and the [before-and-after desktop benchmark](PERFORMANCE.md#native-output-clock-benchmark). |
 | [Security](SECURITY.md) | Local-media boundaries, permissions, reports, signing, capabilities, and sidecars. |
 | [Accessibility](ACCESSIBILITY.md) | Keyboard/focus/label/contrast expectations, coverage, and manual audit checklist. |
 | [Internationalization](I18N.md) | Current English UI, string ownership, and multilingual glyph boundaries. |
 
 ## Records and Component Documentation
 
-- [Release records](releases/README.md) preserve version-specific plans, decisions,
-  and evidence. Historical pending rows are not current release status.
-- [Performance evidence](performance/) contains dated benchmark reports;
-  [Performance](PERFORMANCE.md) explains their workloads and limits.
+- [Release records](releases/README.md) preserve version-specific decisions and
+  evidence. The [1.4.1 record](releases/RELEASE_1.4.1.md) covers publication,
+  installer checks and updates from 1.4.0 on macOS, Windows and Linux.
+- [Performance evidence](performance/) includes the [M1 Max desktop comparison](performance/tauri-frame-pacing-m1-max.md)
+  for preview pacing and source reuse.
+- [Complimentary private-update pilot](proposals/software-licensing-pilot.md)
+  covers Rust/Keychain activation, updater integration and test-only acceptance.
 - [Fractal Accents local validation](testing/FRACTAL_ACCENTS.md) records visual,
   backend and performance checks for the 1.2.0 accent pack.
 - [Jev integration verification](testing/JEV_EVALUATION.md) records development
@@ -67,10 +70,3 @@ and proposals in the Roadmap. Preserve evidence boundaries when reorganizing.
 
 For moves, update relative links, heading anchors, and workflow/script path
 references together. Validate local links and run `git diff --check`.
-
-The [1.3.0 Native Video I/O release record](releases/RELEASE_1.3.0.md) owns the
-published installer/updater evidence, cleanup and remaining manual acceptance.
-The [1.2.0 record](releases/RELEASE_1.2.0.md) retains the previous release's evidence.
-
-- [Complimentary private-update pilot](proposals/software-licensing-pilot.md):
-  Rust/Keychain activation, existing updater integration and test-only acceptance.
