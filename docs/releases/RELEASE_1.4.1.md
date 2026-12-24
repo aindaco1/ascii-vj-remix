@@ -6,6 +6,14 @@ and native video bridge reuse unchanged source pixels. Controls, transitions
 and audio effects can still update between video frames. Native Pop Out
 clock changes are on the [Roadmap](../ROADMAP.md#renderer-consistency-and-performance).
 
+## MusicNet benchmark
+
+Developers can use [`npm run benchmark:musicnet`](../TESTING.md#musicnet-audio-response)
+to compare note attacks with changes in Pulse Reactor brightness at 30 and
+60 FPS. The benchmark runs offline in Chromium and measures the response
+before drawing. Recordings and labels stay on the developer's machine.
+The desktop installers contain no dataset.
+
 ## Desktop measurements
 
 On December 23, 2026, optimized Tauri Dev builds on an M1 Max showed a

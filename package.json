@@ -85,6 +85,7 @@
     "test:macos-artifacts": "npm run test:macos-identity && npm run test:macos-dmg-layout && node scripts/test_macos_deployment_target.mjs",
     "test:macos-secret-args": "node scripts/test_macos_notarization_secret_args.mjs",
     "test:windows-secret-args": "node scripts/test_windows_artifact_signing_secret_args.mjs",
+    "benchmark:musicnet": "node scripts/musicnet.mjs",
     "test:audio-reactive": "node scripts/test_audio_reactive.mjs && node scripts/test_audio_lifecycle.mjs",
     "test:midi": "node scripts/test_midi_mapping.mjs",
     "test:media-source-policy": "node scripts/test_media_source_policy.mjs",

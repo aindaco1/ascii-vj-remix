@@ -6,6 +6,9 @@
   fraction of a millisecond early. The camera mixer uses the same timing.
 - Reuse unchanged video frames for GPU uploads and native video sharing.
   Effects and transitions keep running when playback pauses.
+- Developers can run the [MusicNet benchmark](docs/TESTING.md#musicnet-audio-response)
+  to measure how quickly Pulse Reactor brightness responds to note attacks
+  at 30 and 60 FPS. It uses local recordings and labels.
 
 ## [1.4.0] - 2026-12-16
 
