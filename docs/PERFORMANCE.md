@@ -89,6 +89,15 @@ Rules:
 - Preserve active media playback time when visual presets change.
 - Keep discrete changes controlled and predictable during transitions.
 
+### Preview pacing and source transfers
+
+Measure preview intervals, native presentation and fresh source frames
+separately. A higher render count can hide uneven intervals or repeated
+source images. The [Tauri desktop comparison](performance/tauri-frame-pacing-m1-max.md)
+includes both transfer counts and frame timing, plus the Canvas readback
+tradeoff. See [preview timing and source frames](RENDERING_ENGINE.md#preview-timing-and-source-frames)
+for the runtime policy.
+
 ## Interactive 3D checks
 
 With 3D touch off the presentation pass draws a fullscreen triangle. With

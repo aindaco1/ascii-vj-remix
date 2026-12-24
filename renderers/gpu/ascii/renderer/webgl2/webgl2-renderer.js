@@ -1,3 +1,4 @@
+import { startFrameLoop } from '../../../../shared/frame-loop.js';
 import touchGeometry from '../../../../shared/touch-geometry.wgsl.js';
 import { TOUCH_FLOATS, touchUniforms } from '../../../../shared/touch.js';
 import { spatialGLSL } from '../../../../shared/spatial-shader.js';
@@ -9,7 +10,7 @@ import { fillPaletteDisplay, paletteCycleParams } from '../../../../shared/palet
  * WebGL2 ASCII Renderer
  * Fallback GPU-accelerated rendering supporting video and image sources.
  *
- * Video: texImage2D() per frame
+ * Video: texImage2D() on a fresh source frame
  * Image: texImage2D() once on init
  */
 
@@ -369,11 +370,7 @@ export class WebGL2Renderer {
         this.desynchronized = options.desynchronized === true;
 
         this.running = false;
-        this.animationId = null;
-        this.frameTimer = null;
         this.window = window;
-        this.lastFrameTime = 0;
-        this.lastRafAt = 0;
         this.initialized = false;
         this.frameCount = 0;
         this.fpsFrameCount = 0;
@@ -481,6 +478,7 @@ export class WebGL2Renderer {
 
         // Source texture
         this.sourceTexture = gl.createTexture();
+        this.uploadedFrame = null;
         gl.bindTexture(gl.TEXTURE_2D, this.sourceTexture);
         this._applySourceSmoothing();
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -736,18 +734,18 @@ export class WebGL2Renderer {
         if ((this.source.isNativeOutputPreview || this.source.isDynamicDimensions)) this.syncNativePreviewGeometry();
 
         this.syncPaletteDisplay();
-        this.frameCount++;
         const gl = this.gl;
-
-        // For video, update texture every frame
-        if (this.source.isVideo) {
+        const frame = this.source.frameToken;
+        if (this.source.isVideo && (!frame || frame !== this.uploadedFrame)) {
             const sourceEl = this.source.canvas || this.source.element;
             gl.activeTexture(gl.TEXTURE0);
             gl.bindTexture(gl.TEXTURE_2D, this.sourceTexture);
             try {
                 gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sourceEl);
             } catch (e) { return; }
+            this.uploadedFrame = frame;
         }
+        this.frameCount++;
 
         // Pass 1: cell colors
         gl.bindFramebuffer(gl.FRAMEBUFFER, this.cellFramebuffer);
@@ -840,12 +838,11 @@ export class WebGL2Renderer {
         this.frameGlyphRamp = this.uploadedGlyphRamp;
     }
 
-    renderFrame() {
+    renderFrame(ts) {
         const beforeFrame = this.frameCount;
         this._renderFrame();
         if (this.frameCount !== beforeFrame) {
-            const now = this.window.performance?.now?.() ?? performance.now();
-            this._recordFrame(now);
+            this._recordFrame(ts ?? this.window.performance?.now?.() ?? performance.now());
         }
     }
 
@@ -866,43 +863,13 @@ export class WebGL2Renderer {
     start() {
         if (this.running) return;
         this.running = true;
-        this.lastRafAt = this.window.performance?.now?.() ?? performance.now();
-
-        const tick = (ts) => {
-            if (!this.running) return;
-            if (ts - this.lastFrameTime >= this.frameInterval) {
-                const beforeFrame = this.frameCount;
-                this._renderFrame();
-                if (this.frameCount !== beforeFrame) this._recordFrame(ts);
-                this.lastFrameTime = ts;
-            }
-        };
-        const loop = (ts) => {
-            this.lastRafAt = this.window.performance?.now?.() ?? performance.now();
-            tick(ts);
-            if (!this.running) return;
-            this.animationId = this.window.requestAnimationFrame(loop);
-        };
-        this.animationId = this.window.requestAnimationFrame(loop);
-        const fallbackInterval = Math.max(8, Math.min(50, this.frameInterval));
-        this.frameTimer = this.window.setInterval(() => {
-            if (!this.running) return;
-            const now = this.window.performance?.now?.() ?? performance.now();
-            const staleMs = Math.max(80, this.frameInterval * 2);
-            if (now - this.lastRafAt >= staleMs) tick(now);
-        }, fallbackInterval);
+        this.frameLoop = startFrameLoop(this.window, () => this.frameInterval, ts => this.renderFrame(ts));
     }
 
     stop() {
         this.running = false;
-        if (this.animationId) {
-            this.window.cancelAnimationFrame(this.animationId);
-            this.animationId = null;
-        }
-        if (this.frameTimer) {
-            this.window.clearInterval(this.frameTimer);
-            this.frameTimer = null;
-        }
+        this.frameLoop?.stop();
+        this.frameLoop = null;
     }
 
     destroy() {

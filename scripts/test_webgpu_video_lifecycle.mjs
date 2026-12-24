@@ -84,3 +84,26 @@ assert.ok(sharedFailures.every(event => event.operation === 'device-lost' && eve
 assert.equal(incoming.running, false);
 assert.equal(discarded.runtimeFailure, undefined);
 console.log('Preview submission and shared-device failure handling passed.');
+
+// Crossfading renderers each own their texture, even on the same device.
+const canvasSource = {isVideo:true, canvas:{}, width:64, height:48, frameToken:Symbol()};
+let copies = 0;
+const canvasDevice = {queue:{copyExternalImageToTexture() { copies++; }}};
+const views = [0, 1].map(() => {
+  const view = new WebGPURenderer({device:canvasDevice, source:canvasSource});
+  view.imageSourceTexture = {};
+  return view;
+});
+function drawBoth() {
+  for (const view of views) view._copyImageSourceToTexture();
+}
+drawBoth();
+drawBoth();
+assert.equal(copies, 2);
+canvasSource.frameToken = Symbol();
+drawBoth();
+assert.equal(copies, 4);
+delete canvasSource.frameToken;
+drawBoth();
+drawBoth();
+assert.equal(copies, 8, 'unversioned canvases always upload');
