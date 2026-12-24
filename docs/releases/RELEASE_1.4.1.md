@@ -1,5 +1,8 @@
 # 1.4.1 frame pacing and source reuse
 
+[Published December 24, 2026](https://github.com/aindaco1/ascii-vj-remix/releases/tag/v1.4.1).
+See the [installation guide](../../README.md#install-guide) for each platform.
+
 The preview and camera mixer share a frame scheduler that tolerates early
 display callbacks and skips missed deadlines. Where possible, the renderer
 and native video bridge reuse unchanged source pixels. Controls, transitions
@@ -27,8 +30,27 @@ receivers still need [hardware testing](../TESTING.md#hardware-and-platform-chec
 
 ## Release checks
 
-The candidate targets macOS on Apple silicon, Windows x64 and Linux x64.
-Desktop CI, public packages and updates from 1.4.0 are pending.
+The [release PR](https://github.com/aindaco1/ascii-vj-remix/pull/66) and
+[merged commit](https://github.com/aindaco1/ascii-vj-remix/actions/runs/51524502257)
+had identical trees and passed all four Desktop jobs. All 15
+[production jobs](https://github.com/aindaco1/ascii-vj-remix/actions/runs/51527472107)
+passed after retries for Mac runner availability. The installer tests
+used the public downloads and updated 1.4.0 on Apple silicon, Windows x64
+and Linux x64. Windows installers remain unsigned previews.
+
+Independent downloads matched the [sizes and SHA-256 digests](evidence/1.4.1-publication.json)
+of all 22 files. The four source archives matched their manifests and
+platform-specific helper inputs. The public feed listed nine targets.
+All six distinct updater packages verified against the app's public key.
+
+On an M1 Max, a copy of the installed 1.4.0 app updated through the public
+feed, relaunched and showed the Update and Reports controls. Its signature
+matched the notarized DMG. Gatekeeper accepted both. The installed 1.4.1
+app reported no further update and passed the offline media test.
+
+With the lid closed and display inactive, both versions could fail to
+create a display link for Pop Out. With the display awake, both opened,
+responded to live parameter changes for seven seconds and reopened.
 
 ## Rollback
 

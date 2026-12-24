@@ -11,7 +11,7 @@ shipped changes. The [documentation index](../README.md) covers current guides.
 
 | Version | Record | Evidence boundary |
 | --- | --- | --- |
-| 1.4.1 | [Frame pacing and source reuse](RELEASE_1.4.1.md) | Candidate tested on Apple silicon. Public installer and updater checks pending. |
+| 1.4.1 | [Frame pacing and source reuse](RELEASE_1.4.1.md) | Published 2026-12-24 UTC. Public packages and updates from 1.4.0 passed on macOS, Windows and Linux. |
 | 1.4.0 | [Interactive 3D and playback](RELEASE_1.4.0.md) | Published 2026-12-16 UTC. Bundled media tests and public 1.3.4 updates passed on macOS, Windows and Linux. |
 | 1.3.4 | [Preview recovery](RELEASE_1.3.4.md) | Published 2026-11-19 UTC. Installer and updater checks passed on macOS, Windows and Linux. A throttled Mac retry installed the public update after an interrupted download. |
 | 1.3.3 | [Distribution notices and licensing groundwork](RELEASE_1.3.3.md) | Published 2026-11-09 UTC; exact-main CI, source/notice gates and three-platform installer/updater checks passed. Public hashes/source manifests and local Mac DMG/notice checks passed; local updater download failure and verified-installer fallback are recorded. |
