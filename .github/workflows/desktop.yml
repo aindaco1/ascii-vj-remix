@@ -9,8 +9,46 @@ on:
 permissions:
   contents: read
 
+# Never cancel main pushes. Automatic tagging requires their exact result.
+concurrency:
+  group: desktop-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  changes:
+    # A successful push is release evidence. Scope only non-release PRs.
+    if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      skip: ${{ steps.scope.outputs.skip }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          submodules: recursive
+      - name: Identify documentation-only revisions
+        id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          # Only skip when we can compare the tested merge with its actual base.
+          if [[ -n "$BASE" && "$BASE" == "$(git rev-parse HEAD^1)" ]] &&
+             git diff --quiet --no-renames --ignore-submodules=none "$BASE" HEAD -- . \
+               ':!docs/**' ':!README.md'; then
+            echo 'skip=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Check the desktop policy on documentation changes
+        if: steps.scope.outputs.skip == 'true'
+        run: |
+          node shared/dust-wave-platform/scripts/check-desktop-consumer.mjs
+          node scripts/check_tauri_policy.mjs
+
   static-and-tauri:
+    needs: changes
+    if: "!cancelled() && needs.changes.outputs.skip != 'true'"
     name: ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     env:
